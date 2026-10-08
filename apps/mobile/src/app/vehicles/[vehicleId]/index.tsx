@@ -27,6 +27,9 @@ export default function VehicleOverviewScreen() {
   const [configuration, setConfiguration] =
     useState<VehicleConfiguration | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lifecycleAction, setLifecycleAction] = useState<
+    'archive' | 'delete' | null
+  >(null);
   const [mileage, setMileage] = useState('');
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
@@ -93,6 +96,77 @@ export default function VehicleOverviewScreen() {
     } finally {
       setSavingMileage(false);
     }
+  }
+
+  async function archiveVehicle() {
+    if (!supabase || !vehicleId) return;
+    setError(null);
+    setLifecycleAction('archive');
+    try {
+      const result = await new SupabaseVehicleService(supabase).archiveVehicle(
+        vehicleId as Vehicle['id'],
+      );
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      router.replace('/');
+    } catch {
+      setError('Unable to archive the vehicle. Try again.');
+    } finally {
+      setLifecycleAction(null);
+    }
+  }
+
+  async function deleteVehicle() {
+    if (!supabase || !vehicleId) return;
+    setError(null);
+    setLifecycleAction('delete');
+    try {
+      const result = await new SupabaseVehicleService(supabase).deleteVehicle(
+        vehicleId as Vehicle['id'],
+        'DELETE',
+      );
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      router.replace('/');
+    } catch {
+      setError('Unable to delete the vehicle. Try again.');
+    } finally {
+      setLifecycleAction(null);
+    }
+  }
+
+  function confirmArchive() {
+    Alert.alert(
+      'Archive vehicle?',
+      'It will leave your active Garage, but its history will be preserved.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Archive',
+          style: 'destructive',
+          onPress: () => void archiveVehicle(),
+        },
+      ],
+    );
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      'Permanently delete vehicle?',
+      'This permanently deletes the vehicle and its history. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete permanently',
+          style: 'destructive',
+          onPress: () => void deleteVehicle(),
+        },
+      ],
+    );
   }
 
   if (error && (!vehicle || !configuration)) {
@@ -234,6 +308,43 @@ export default function VehicleOverviewScreen() {
           )}
         </Button>
       </View>
+
+      <OverviewSection title="Vehicle settings">
+        <Text style={styles.sectionBody}>
+          Archiving hides this vehicle from the active Garage while preserving
+          its history.
+        </Text>
+        <Button
+          accessibilityLabel="Archive vehicle"
+          accessibilityState={{ disabled: Boolean(lifecycleAction) }}
+          disabled={Boolean(lifecycleAction)}
+          onPress={confirmArchive}
+          style={styles.secondaryButton}
+        >
+          {lifecycleAction === 'archive' ? (
+            <ActivityIndicator color={tokens.colors.text} />
+          ) : (
+            <ButtonText style={styles.secondaryText}>
+              Archive vehicle
+            </ButtonText>
+          )}
+        </Button>
+        <Button
+          accessibilityLabel="Permanently delete vehicle"
+          accessibilityState={{ disabled: Boolean(lifecycleAction) }}
+          disabled={Boolean(lifecycleAction)}
+          onPress={confirmDelete}
+          style={styles.deleteButton}
+        >
+          {lifecycleAction === 'delete' ? (
+            <ActivityIndicator color="#ffffff" />
+          ) : (
+            <ButtonText style={styles.deleteText}>
+              Permanently delete vehicle
+            </ButtonText>
+          )}
+        </Button>
+      </OverviewSection>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </ScrollView>
   );
@@ -252,6 +363,15 @@ const styles = StyleSheet.create({
     padding: tokens.spacing.lg,
     paddingBottom: 48,
   },
+  deleteButton: {
+    alignItems: 'center',
+    backgroundColor: '#b91c1c',
+    borderRadius: tokens.radius,
+    marginTop: 10,
+    minHeight: 48,
+    padding: 13,
+  },
+  deleteText: { color: '#ffffff', fontWeight: '700' },
   error: { color: '#b91c1c', fontSize: 16 },
   eyebrow: {
     color: tokens.colors.accent,

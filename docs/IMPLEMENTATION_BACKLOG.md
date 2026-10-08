@@ -200,7 +200,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-09 — Archive/delete vehicle flows
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01, P1-07
 - **FR/AC:** FR-ACC-006, FR-ACC-007
 - **Work:** archive removes from active default view while preserving data; delete uses controlled confirmation/service operation.

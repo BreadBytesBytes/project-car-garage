@@ -154,3 +154,35 @@ test('VehicleService reloads and saves independent current configuration', async
   assert.equal(calls[1].input.current_components[1].model, 'M50');
   assert.deepEqual(calls[1].input.selected_usage_modes, ['street', 'track']);
 });
+
+test('VehicleService uses controlled lifecycle operations', async () => {
+  const calls = [];
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return {
+        data: name === 'archive_vehicle' ? vehicleRow : null,
+        error: null,
+      };
+    },
+  });
+
+  const archived = await service.archiveVehicle(vehicleRow.id);
+  const deleted = await service.deleteVehicle(vehicleRow.id, 'DELETE');
+
+  assert.equal(archived.ok, true);
+  assert.equal(deleted.ok, true);
+  assert.deepEqual(calls, [
+    {
+      name: 'archive_vehicle',
+      input: { requested_vehicle_id: vehicleRow.id },
+    },
+    {
+      name: 'delete_vehicle',
+      input: {
+        requested_vehicle_id: vehicleRow.id,
+        confirmation: 'DELETE',
+      },
+    },
+  ]);
+});

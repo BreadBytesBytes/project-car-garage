@@ -185,4 +185,8 @@ export interface VehicleService {
     recordedAt?: Date,
   ): Promise<ServiceResult<Vehicle>>;
   archiveVehicle(vehicleId: Uuid): Promise<ServiceResult<Vehicle>>;
+  deleteVehicle(
+    vehicleId: Uuid,
+    confirmation: 'DELETE',
+  ): Promise<ServiceResult<undefined>>;
 }

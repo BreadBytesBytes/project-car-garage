@@ -232,4 +232,12 @@ export class SupabaseVehicleService implements VehicleService {
       ? operationFailure(error)
       : serviceSuccess(mapVehicle(data as VehicleRow));
   }
+
+  async deleteVehicle(vehicleId: Uuid, confirmation: 'DELETE') {
+    const { error } = await this.client.rpc('delete_vehicle', {
+      requested_vehicle_id: vehicleId,
+      confirmation,
+    });
+    return error ? operationFailure(error) : serviceSuccess(undefined);
+  }
 }
