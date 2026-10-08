@@ -220,7 +220,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-01 — Inbox schema and InboxService
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** Phase 1
 - **FR/AC:** FR-INBOX-001..010; AC-002, AC-014
 - **Work:** raw capture, context IDs, saved URL, attachments, classification metadata, processed/dismissed state; RLS.

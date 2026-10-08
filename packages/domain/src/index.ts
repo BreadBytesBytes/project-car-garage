@@ -150,3 +150,4 @@ export function sortGarageVehicleSummaries(
 
 export type * from './vehicle';
 export type * from './maintenance';
+export type * from './inbox';
