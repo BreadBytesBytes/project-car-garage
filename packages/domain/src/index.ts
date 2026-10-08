@@ -107,3 +107,4 @@ export function isValidTimeZone(timeZone: string) {
 }
 
 export type * from './vehicle';
+export type * from './maintenance';

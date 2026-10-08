@@ -176,7 +176,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-06 — Initial maintenance-baseline data model placeholder
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01
 - **FR/AC:** FR-VEH-009, FR-VEH-010
 - **Work:** capture known/unknown/needs-attention/not-applicable baseline statuses without full recurring maintenance engine yet.
