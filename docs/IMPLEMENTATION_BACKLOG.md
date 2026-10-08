@@ -168,7 +168,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-05 — Mileage update/history
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01
 - **FR/AC:** FR-VEH-006
 - **Work:** simple mileage update action; timestamped history; validation for obvious bad values while permitting corrections through controlled operation.

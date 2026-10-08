@@ -81,6 +81,29 @@ test('VehicleService rejects bad mileage before calling the database', async () 
   assert.equal(called, false);
 });
 
+test('VehicleService permits a controlled mileage correction', async () => {
+  const calls = [];
+  const correctedRow = { ...vehicleRow, current_mileage: 149500 };
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return { data: correctedRow, error: null };
+    },
+  });
+
+  const result = await service.updateMileage(
+    vehicleRow.id,
+    149500,
+    new Date('2026-10-09T12:00:00Z'),
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.currentMileage, 149500);
+  assert.equal(calls[0].name, 'update_vehicle_mileage');
+  assert.equal(calls[0].input.new_mileage, 149500);
+  assert.equal(calls[0].input.measured_at, '2026-10-09T12:00:00.000Z');
+});
+
 test('VehicleService reloads and saves independent current configuration', async () => {
   const calls = [];
   const configuration = {

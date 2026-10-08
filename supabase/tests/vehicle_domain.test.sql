@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions, pg_catalog;
 
-select plan(37);
+select plan(40);
 
 insert into auth.users (id, email)
 values
@@ -197,6 +197,24 @@ select results_eq(
   $$select mileage from public.vehicle_mileage_history order by recorded_at$$,
   array[150000, 150250],
   'mileage history remains chronological'
+);
+select lives_ok(
+  $$select public.update_vehicle_mileage(
+    (select id from public.vehicles where nickname = 'S13'),
+    149500,
+    now() + interval '2 minutes'
+  )$$,
+  'User A can record a controlled mileage correction'
+);
+select is(
+  (select count(*) from public.vehicle_mileage_history),
+  3::bigint,
+  'a mileage correction appends another history row'
+);
+select results_eq(
+  $$select current_mileage from public.vehicles$$,
+  array[149500],
+  'the correction becomes current without deleting history'
 );
 select lives_ok(
   $$select public.archive_vehicle(
