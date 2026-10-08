@@ -1,14 +1,15 @@
-import { Screen, tokens } from '@project-car-garage/ui';
 import type { Vehicle } from '@project-car-garage/domain';
-import { useLocalSearchParams } from 'expo-router';
+import { Button, ButtonText, Screen, tokens } from '@project-car-garage/ui';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
-import { supabase } from '../../lib/supabase';
-import { SupabaseVehicleService } from '../../services/vehicles';
+import { supabase } from '../../../lib/supabase';
+import { SupabaseVehicleService } from '../../../services/vehicles';
 
 export default function VehicleOverviewScreen() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
@@ -61,6 +62,18 @@ export default function VehicleOverviewScreen() {
       <Text style={styles.body}>
         Vehicle saved. Detailed overview sections arrive later in Phase 1.
       </Text>
+      <Button
+        accessibilityLabel="Edit current configuration"
+        onPress={() =>
+          router.push({
+            pathname: '/vehicles/[vehicleId]/configuration',
+            params: { vehicleId },
+          })
+        }
+        style={styles.editButton}
+      >
+        <ButtonText style={styles.editText}>Edit configuration</ButtonText>
+      </Button>
     </Screen>
   );
 }
@@ -73,6 +86,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   error: { color: '#b91c1c', fontSize: 16 },
+  editButton: {
+    backgroundColor: tokens.colors.accent,
+    borderRadius: tokens.radius,
+    marginTop: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  editText: { color: '#ffffff', fontWeight: '700' },
   identity: { color: tokens.colors.muted, fontSize: 18, marginTop: 6 },
   mileage: {
     color: tokens.colors.text,

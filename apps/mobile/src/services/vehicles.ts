@@ -5,10 +5,12 @@ import {
   type AddModificationInput,
   type CreateVehicleInput,
   type ReplacementComponentInput,
+  type SaveVehicleConfigurationInput,
   type ServiceResult,
   type UtcTimestamp,
   type Uuid,
   type Vehicle,
+  type VehicleConfiguration,
   type VehicleService,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -156,6 +158,43 @@ export class SupabaseVehicleService implements VehicleService {
       requested_vehicle_id: vehicleId,
       replacement_components: components,
       added_modifications: modifications,
+    });
+    return error ? operationFailure(error) : serviceSuccess(undefined);
+  }
+
+  async getVehicleConfiguration(vehicleId: Uuid) {
+    const { data, error } = await this.client.rpc('get_vehicle_configuration', {
+      requested_vehicle_id: vehicleId,
+    });
+    return error || !data
+      ? operationFailure(error)
+      : serviceSuccess(data as VehicleConfiguration);
+  }
+
+  async saveVehicleConfiguration(
+    vehicleId: Uuid,
+    input: SaveVehicleConfigurationInput,
+  ) {
+    if (input.usageModes.length === 0) {
+      return serviceFailure('VALIDATION', 'Choose at least one usage mode.');
+    }
+    if (
+      input.primaryUsageMode &&
+      !input.usageModes.includes(input.primaryUsageMode)
+    ) {
+      return serviceFailure(
+        'VALIDATION',
+        'Primary usage must be one of the selected modes.',
+      );
+    }
+
+    const { error } = await this.client.rpc('save_vehicle_configuration', {
+      requested_vehicle_id: vehicleId,
+      new_configuration_state: input.configurationState,
+      current_components: input.components,
+      saved_modifications: input.modifications,
+      selected_usage_modes: [...input.usageModes],
+      selected_primary_usage_mode: input.primaryUsageMode ?? null,
     });
     return error ? operationFailure(error) : serviceSuccess(undefined);
   }

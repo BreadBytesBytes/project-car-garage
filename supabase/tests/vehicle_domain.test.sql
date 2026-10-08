@@ -179,7 +179,7 @@ select lives_ok(
   $$select public.update_vehicle_mileage(
     (select id from public.vehicles where nickname = 'S13'),
     150250,
-    '2026-10-07T12:00:00Z'
+    now() + interval '1 minute'
   )$$,
   'User A updates mileage through the append operation'
 );

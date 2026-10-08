@@ -160,7 +160,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-04 — Vehicle configuration editor
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01, P1-02
 - **FR/AC:** FR-VEH-003..008; AC-008
 - **Work:** edit chassis/engine/transmission, original/swapped/unknown history, modifications, usage; preserve history fields.

@@ -58,8 +58,12 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Add Vehicle' }}
         />
         <Stack.Screen
-          name="vehicles/[vehicleId]"
+          name="vehicles/[vehicleId]/index"
           options={{ headerShown: true, title: 'Vehicle Overview' }}
+        />
+        <Stack.Screen
+          name="vehicles/[vehicleId]/configuration"
+          options={{ headerShown: true, title: 'Current Configuration' }}
         />
       </Stack.Protected>
       <Stack.Screen name="reset-password" />

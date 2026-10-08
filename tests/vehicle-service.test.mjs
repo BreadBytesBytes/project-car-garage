@@ -80,3 +80,54 @@ test('VehicleService rejects bad mileage before calling the database', async () 
   assert.equal(result.error.field, 'mileage');
   assert.equal(called, false);
 });
+
+test('VehicleService reloads and saves independent current configuration', async () => {
+  const calls = [];
+  const configuration = {
+    components: [
+      {
+        componentType: 'chassis',
+        origin: 'original',
+        model: 'S13',
+      },
+      {
+        componentType: 'engine',
+        origin: 'swapped',
+        manufacturer: 'BMW',
+        model: 'M50',
+      },
+    ],
+    modifications: [],
+    usageProfiles: [
+      { usageMode: 'street', isPrimary: true },
+      { usageMode: 'track', isPrimary: false },
+    ],
+  };
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return {
+        data: name === 'get_vehicle_configuration' ? configuration : null,
+        error: null,
+      };
+    },
+  });
+
+  const loaded = await service.getVehicleConfiguration(vehicleRow.id);
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.data.components[0].model, 'S13');
+  assert.equal(loaded.data.components[1].model, 'M50');
+
+  const saved = await service.saveVehicleConfiguration(vehicleRow.id, {
+    configurationState: 'swapped',
+    components: configuration.components,
+    modifications: [],
+    usageModes: ['street', 'track'],
+    primaryUsageMode: 'track',
+  });
+  assert.equal(saved.ok, true);
+  assert.equal(calls[1].name, 'save_vehicle_configuration');
+  assert.equal(calls[1].input.current_components[0].model, 'S13');
+  assert.equal(calls[1].input.current_components[1].model, 'M50');
+  assert.deepEqual(calls[1].input.selected_usage_modes, ['street', 'track']);
+});

@@ -134,6 +134,33 @@ export type AddModificationInput = Readonly<{
   notes?: string;
 }>;
 
+export type SaveModificationInput = Readonly<{
+  id?: Uuid;
+  category: string;
+  name: string;
+  status: ModificationStatus;
+  manufacturer?: string;
+  partNumber?: string;
+  installedOn?: string;
+  installedMileage?: number;
+  removedOn?: string;
+  notes?: string;
+}>;
+
+export type VehicleConfiguration = Readonly<{
+  components: readonly VehicleComponent[];
+  modifications: readonly Modification[];
+  usageProfiles: readonly VehicleUsageProfile[];
+}>;
+
+export type SaveVehicleConfigurationInput = Readonly<{
+  configurationState: VehicleConfigurationState;
+  components: readonly ReplacementComponentInput[];
+  modifications: readonly SaveModificationInput[];
+  usageModes: readonly VehicleUsageMode[];
+  primaryUsageMode?: VehicleUsageMode;
+}>;
+
 export interface VehicleService {
   createVehicle(input: CreateVehicleInput): Promise<ServiceResult<Vehicle>>;
   listVehicles(
@@ -144,6 +171,13 @@ export interface VehicleService {
     vehicleId: Uuid,
     components: readonly ReplacementComponentInput[],
     modifications: readonly AddModificationInput[],
+  ): Promise<ServiceResult<undefined>>;
+  getVehicleConfiguration(
+    vehicleId: Uuid,
+  ): Promise<ServiceResult<VehicleConfiguration>>;
+  saveVehicleConfiguration(
+    vehicleId: Uuid,
+    input: SaveVehicleConfigurationInput,
   ): Promise<ServiceResult<undefined>>;
   updateMileage(
     vehicleId: Uuid,
