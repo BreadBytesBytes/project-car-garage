@@ -10,7 +10,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,11 +25,15 @@ export default function VehicleOverviewScreen() {
   const router = useRouter();
   const [configuration, setConfiguration] =
     useState<VehicleConfiguration | null>(null);
+  const [confirmation, setConfirmation] = useState<'archive' | 'delete' | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [lifecycleAction, setLifecycleAction] = useState<
     'archive' | 'delete' | null
   >(null);
   const [mileage, setMileage] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
@@ -139,36 +142,6 @@ export default function VehicleOverviewScreen() {
     }
   }
 
-  function confirmArchive() {
-    Alert.alert(
-      'Archive vehicle?',
-      'It will leave your active Garage, but its history will be preserved.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Archive',
-          style: 'destructive',
-          onPress: () => void archiveVehicle(),
-        },
-      ],
-    );
-  }
-
-  function confirmDelete() {
-    Alert.alert(
-      'Permanently delete vehicle?',
-      'This permanently deletes the vehicle and its history. This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete permanently',
-          style: 'destructive',
-          onPress: () => void deleteVehicle(),
-        },
-      ],
-    );
-  }
-
   if (error && (!vehicle || !configuration)) {
     return (
       <Screen>
@@ -272,18 +245,18 @@ export default function VehicleOverviewScreen() {
 
       <Button
         accessibilityLabel="Plan My Next Work Session"
-        onPress={() =>
-          Alert.alert(
-            'Plan My Next Work Session',
-            'Work-session planning arrives in Phase 2.',
-          )
-        }
+        onPress={() => setNotice('Work-session planning arrives in Phase 2.')}
         style={styles.planButton}
       >
         <ButtonText style={styles.planText}>
           Plan My Next Work Session
         </ButtonText>
       </Button>
+      {notice ? (
+        <Text accessibilityLiveRegion="polite" style={styles.notice}>
+          {notice}
+        </Text>
+      ) : null}
 
       <View style={styles.mileageForm}>
         <Text style={styles.label}>Current mileage</Text>
@@ -318,7 +291,7 @@ export default function VehicleOverviewScreen() {
           accessibilityLabel="Archive vehicle"
           accessibilityState={{ disabled: Boolean(lifecycleAction) }}
           disabled={Boolean(lifecycleAction)}
-          onPress={confirmArchive}
+          onPress={() => setConfirmation('archive')}
           style={styles.secondaryButton}
         >
           {lifecycleAction === 'archive' ? (
@@ -333,7 +306,7 @@ export default function VehicleOverviewScreen() {
           accessibilityLabel="Permanently delete vehicle"
           accessibilityState={{ disabled: Boolean(lifecycleAction) }}
           disabled={Boolean(lifecycleAction)}
-          onPress={confirmDelete}
+          onPress={() => setConfirmation('delete')}
           style={styles.deleteButton}
         >
           {lifecycleAction === 'delete' ? (
@@ -344,6 +317,54 @@ export default function VehicleOverviewScreen() {
             </ButtonText>
           )}
         </Button>
+        {confirmation ? (
+          <View style={styles.confirmation}>
+            <Text style={styles.confirmationTitle}>
+              {confirmation === 'archive'
+                ? 'Archive vehicle?'
+                : 'Permanently delete vehicle?'}
+            </Text>
+            <Text style={styles.sectionBody}>
+              {confirmation === 'archive'
+                ? 'It will leave your active Garage, but its history will be preserved.'
+                : 'This permanently deletes the vehicle and its history. This cannot be undone.'}
+            </Text>
+            <Button
+              accessibilityLabel={
+                confirmation === 'archive'
+                  ? 'Confirm archive vehicle'
+                  : 'Confirm permanent vehicle deletion'
+              }
+              accessibilityState={{ disabled: Boolean(lifecycleAction) }}
+              disabled={Boolean(lifecycleAction)}
+              onPress={() =>
+                confirmation === 'archive'
+                  ? void archiveVehicle()
+                  : void deleteVehicle()
+              }
+              style={styles.deleteButton}
+            >
+              {lifecycleAction ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <ButtonText style={styles.deleteText}>
+                  {confirmation === 'archive'
+                    ? 'Confirm archive'
+                    : 'Delete permanently'}
+                </ButtonText>
+              )}
+            </Button>
+            <Button
+              accessibilityLabel="Cancel vehicle action"
+              accessibilityState={{ disabled: Boolean(lifecycleAction) }}
+              disabled={Boolean(lifecycleAction)}
+              onPress={() => setConfirmation(null)}
+              style={styles.secondaryButton}
+            >
+              <ButtonText style={styles.secondaryText}>Cancel</ButtonText>
+            </Button>
+          </View>
+        ) : null}
       </OverviewSection>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </ScrollView>
@@ -362,6 +383,18 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: tokens.spacing.lg,
     paddingBottom: 48,
+  },
+  confirmation: {
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    marginTop: 14,
+    padding: 14,
+  },
+  confirmationTitle: {
+    color: tokens.colors.text,
+    fontSize: 17,
+    fontWeight: '700',
   },
   deleteButton: {
     alignItems: 'center',
@@ -403,6 +436,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: tokens.spacing.md,
     width: '100%',
+  },
+  notice: {
+    color: tokens.colors.muted,
+    fontSize: 15,
+    textAlign: 'center',
   },
   planButton: {
     alignItems: 'center',

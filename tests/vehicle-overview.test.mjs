@@ -21,6 +21,7 @@ test('Vehicle Overview loads vehicle context and all required sections', async (
   assert.match(screen, /Maintenance/);
   assert.match(screen, /Recent History/);
   assert.match(screen, /Plan My Next Work Session/);
+  assert.match(screen, /Work-session planning arrives in Phase 2/);
 });
 
 test('Vehicle Overview empty states avoid inventing status', async () => {

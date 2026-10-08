@@ -14,8 +14,13 @@ test('Vehicle Overview confirms archive and permanent delete operations', async 
   assert.match(screen, /history will be preserved/);
   assert.match(screen, /Permanently delete vehicle\?/);
   assert.match(screen, /This cannot be undone/);
+  assert.match(screen, /setConfirmation\('archive'\)/);
+  assert.match(screen, /setConfirmation\('delete'\)/);
+  assert.match(screen, /Confirm archive/);
+  assert.match(screen, /Delete permanently/);
   assert.match(screen, /\.archiveVehicle\(/);
   assert.match(screen, /\.deleteVehicle\(/);
+  assert.doesNotMatch(screen, /Alert\.alert/);
   assert.doesNotMatch(screen, /\.from\(['"]vehicles['"]\)\.delete/);
 });
 
