@@ -208,7 +208,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-10 — Phase 1 acceptance/review
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01..09
 - **Work:** execute AC-001; physical mobile test; verify RLS for vehicle tables; run review.
 
