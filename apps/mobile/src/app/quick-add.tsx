@@ -14,7 +14,14 @@ import {
   View,
 } from 'react-native';
 
+import { QuickAddMedia } from '../components/QuickAddMedia';
 import { supabase } from '../lib/supabase';
+import {
+  localAttachmentStore,
+  type LocalAttachment,
+  uploadPendingAttachments,
+} from '../services/attachmentQueue';
+import { SupabaseAttachmentService } from '../services/attachments';
 import { isHttpUrl, SupabaseInboxService } from '../services/inbox';
 import {
   pendingInboxCaptureStore,
@@ -31,23 +38,53 @@ export default function QuickAddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [lastSavedUrl, setLastSavedUrl] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<readonly LocalAttachment[]>(
+    [],
+  );
   const [rawText, setRawText] = useState('');
   const [savedUrl, setSavedUrl] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!supabase) return;
-    void retryPendingInboxCaptures(
-      new SupabaseInboxService(supabase),
-      pendingInboxCaptureStore,
-    );
-  }, []);
+    void (async () => {
+      try {
+        const drafts = await localAttachmentStore.listDrafts();
+        setAttachments(
+          drafts.filter(
+            (attachment) => attachment.vehicleId === (vehicleId ?? null),
+          ),
+        );
+        if (!supabase) return;
+        await retryPendingInboxCaptures(
+          new SupabaseInboxService(supabase),
+          pendingInboxCaptureStore,
+          async (item, input) => {
+            await localAttachmentStore.attachToInbox(
+              input.attachmentIds ?? [],
+              item.id,
+            );
+          },
+        );
+        const uploads = await uploadPendingAttachments(
+          new SupabaseAttachmentService(supabase),
+          localAttachmentStore,
+        );
+        if (uploads.pending > 0) {
+          setMessage(
+            `${uploads.pending} attachment${uploads.pending === 1 ? '' : 's'} saved locally and pending upload.`,
+          );
+        }
+      } catch {
+        setError('Unable to restore locally saved attachments.');
+      }
+    })();
+  }, [vehicleId]);
 
   async function save() {
     const note = rawText.trim();
     const url = savedUrl.trim();
-    if (!note && !url) {
-      setError('Enter a note or reference URL to capture.');
+    if (!note && !url && attachments.length === 0) {
+      setError('Enter a note, reference URL, photo, or voice note to capture.');
       return;
     }
     if (url && !isHttpUrl(url)) {
@@ -68,6 +105,13 @@ export default function QuickAddScreen() {
           vehicleId: vehicleId as Uuid | undefined,
           eventId: eventId as Uuid | undefined,
           workPlanId: workPlanId as Uuid | undefined,
+          attachmentIds: attachments.map((attachment) => attachment.id),
+        },
+        async (item, input) => {
+          await localAttachmentStore.attachToInbox(
+            input.attachmentIds ?? [],
+            item.id,
+          );
         },
       );
       if (!result.ok) {
@@ -77,11 +121,27 @@ export default function QuickAddScreen() {
       setRawText('');
       setSavedUrl('');
       setLastSavedUrl(url || null);
-      setMessage(
-        result.data.state === 'saved'
-          ? 'Saved to Inbox.'
-          : 'Saved offline. It will retry when Quick Add is opened online.',
-      );
+      if (result.data.state === 'queued') {
+        await localAttachmentStore.markPendingInbox(
+          attachments.map((attachment) => attachment.id),
+        );
+        setMessage(
+          'Saved offline. It will retry when Quick Add is opened online.',
+        );
+      } else if (supabase && attachments.length > 0) {
+        const uploads = await uploadPendingAttachments(
+          new SupabaseAttachmentService(supabase),
+          localAttachmentStore,
+        );
+        setMessage(
+          uploads.pending > 0
+            ? `Saved to Inbox. ${uploads.pending} attachment${uploads.pending === 1 ? '' : 's'} saved locally and pending upload.`
+            : 'Saved to Inbox. Attachments uploaded privately.',
+        );
+      } else {
+        setMessage('Saved to Inbox.');
+      }
+      setAttachments([]);
     } catch {
       setError('Unable to save this capture locally. Try again.');
     } finally {
@@ -144,6 +204,19 @@ export default function QuickAddScreen() {
           Saved links stay private and are organized later. Page details are not
           downloaded automatically.
         </Text>
+        <QuickAddMedia
+          attachments={attachments}
+          onAdded={(attachment) =>
+            setAttachments((current) => [...current, attachment])
+          }
+          onError={(mediaError) => setError(mediaError || null)}
+          onRemoved={(id) =>
+            setAttachments((current) =>
+              current.filter((attachment) => attachment.id !== id),
+            )
+          }
+          vehicleId={vehicleId as Uuid | undefined}
+        />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {message ? (
           <Text accessibilityLiveRegion="polite" style={styles.message}>

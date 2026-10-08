@@ -23,7 +23,23 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Project Car Garage to record voice notes.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Project Car Garage to choose garage photos.",
+          "cameraPermission": "Allow Project Car Garage to take garage photos.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

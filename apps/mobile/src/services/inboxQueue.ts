@@ -28,6 +28,11 @@ export type SaveInboxCaptureResult = Readonly<{
   item?: InboxItem;
 }>;
 
+type InboxCaptured = (
+  item: InboxItem,
+  input: CaptureInboxItemInput,
+) => Promise<void>;
+
 type PendingRow = {
   id: number;
   payload: string;
@@ -111,6 +116,7 @@ export async function saveInboxCapture(
   service: InboxService | null,
   store: PendingInboxCaptureStore,
   input: CaptureInboxItemInput,
+  onCaptured?: InboxCaptured,
 ): Promise<ServiceResult<SaveInboxCaptureResult>> {
   let pendingId: number;
   try {
@@ -127,6 +133,7 @@ export async function saveInboxCapture(
   try {
     const result = await service.capture(input);
     if (result.ok) {
+      await onCaptured?.(result.data, input);
       await store.remove(pendingId);
       return serviceSuccess({ state: 'saved', item: result.data });
     }
@@ -148,6 +155,7 @@ export async function saveInboxCapture(
 export async function retryPendingInboxCaptures(
   service: InboxService,
   store: PendingInboxCaptureStore,
+  onCaptured?: InboxCaptured,
 ) {
   const pending = await store.list();
   let synced = 0;
@@ -155,6 +163,7 @@ export async function retryPendingInboxCaptures(
     try {
       const result = await service.capture(capture.input);
       if (result.ok) {
+        await onCaptured?.(result.data, capture.input);
         await store.remove(capture.id);
         synced += 1;
       } else {
