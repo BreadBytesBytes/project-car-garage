@@ -1,3 +1,5 @@
+import type { Vehicle } from './vehicle';
+
 declare const uuidBrand: unique symbol;
 declare const utcTimestampBrand: unique symbol;
 
@@ -104,6 +106,46 @@ export function isValidTimeZone(timeZone: string) {
   } catch {
     return false;
   }
+}
+
+export type GarageVehicleSummary = Readonly<{
+  vehicle: Vehicle;
+  safetyAttentionCount: number;
+  eventBlockerCount: number;
+  dueMaintenanceCount: number;
+  highPriorityWorkCount: number;
+  readyPartCount: number;
+  upcomingEventCount: number;
+}>;
+
+const attentionKeys: readonly (keyof Pick<
+  GarageVehicleSummary,
+  | 'safetyAttentionCount'
+  | 'eventBlockerCount'
+  | 'dueMaintenanceCount'
+  | 'highPriorityWorkCount'
+  | 'readyPartCount'
+>)[] = [
+  'safetyAttentionCount',
+  'eventBlockerCount',
+  'dueMaintenanceCount',
+  'highPriorityWorkCount',
+  'readyPartCount',
+];
+
+export function sortGarageVehicleSummaries(
+  summaries: readonly GarageVehicleSummary[],
+) {
+  return [...summaries].sort((left, right) => {
+    for (const key of attentionKeys) {
+      const difference = right[key] - left[key];
+      if (difference !== 0) return difference;
+    }
+    return (
+      left.vehicle.createdAt.localeCompare(right.vehicle.createdAt) ||
+      left.vehicle.id.localeCompare(right.vehicle.id)
+    );
+  });
 }
 
 export type * from './vehicle';

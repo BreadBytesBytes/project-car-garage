@@ -1,45 +1,163 @@
 import {
+  sortGarageVehicleSummaries,
+  type GarageVehicleSummary,
+  type Vehicle,
+} from '@project-car-garage/domain';
+import {
   Button,
   ButtonText,
   EmptyState,
-  Screen,
+  GarageVehicleCard,
   tokens,
 } from '@project-car-garage/ui';
-import { useRouter } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { supabase } from '../../lib/supabase';
+import { SupabaseVehicleService } from '../../services/vehicles';
+
+function emptySummary(vehicle: Vehicle): GarageVehicleSummary {
+  return {
+    vehicle,
+    safetyAttentionCount: 0,
+    eventBlockerCount: 0,
+    dueMaintenanceCount: 0,
+    highPriorityWorkCount: 0,
+    readyPartCount: 0,
+    upcomingEventCount: 0,
+  };
+}
 
 export default function GarageScreen() {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [summaries, setSummaries] = useState<readonly GarageVehicleSummary[]>(
+    [],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!supabase) {
+        setError('Supabase is not configured.');
+        setLoading(false);
+        return;
+      }
+
+      let active = true;
+      setLoading(true);
+      setError(null);
+      void new SupabaseVehicleService(supabase)
+        .listVehicles()
+        .then((result) => {
+          if (!active) return;
+          if (result.ok) {
+            setSummaries(
+              sortGarageVehicleSummaries(result.data.map(emptySummary)),
+            );
+          } else {
+            setError(result.error.message);
+          }
+        })
+        .catch(() => {
+          if (active) setError('Unable to load the garage. Try again.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   return (
-    <Screen>
-      <EmptyState
-        body="Add your first vehicle to start organizing its work, parts, and history."
-        title="Your garage is ready"
-      />
-      <Button
-        accessibilityLabel="Add vehicle"
-        onPress={() => router.push('/vehicles/new')}
-        style={styles.button}
-      >
-        <ButtonText style={styles.buttonText}>Add vehicle</ButtonText>
-      </Button>
-    </Screen>
+    <ScrollView contentContainerStyle={styles.content} style={styles.container}>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.heading}>My Garage</Text>
+          <Text style={styles.subtitle}>Your active vehicles</Text>
+        </View>
+        <Button
+          accessibilityLabel="Add vehicle"
+          onPress={() => router.push('/vehicles/new')}
+          style={styles.addButton}
+        >
+          <ButtonText style={styles.addButtonText}>+ Add vehicle</ButtonText>
+        </Button>
+      </View>
+
+      {loading && summaries.length === 0 ? (
+        <ActivityIndicator accessibilityLabel="Loading garage" size="large" />
+      ) : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {!loading && !error && summaries.length === 0 ? (
+        <EmptyState
+          body="Add your first vehicle to start organizing its work, parts, and history."
+          title="Your garage is ready"
+        />
+      ) : null}
+      <View style={styles.cards}>
+        {summaries.map((summary) => {
+          const { vehicle } = summary;
+          const identity = `${vehicle.year} ${vehicle.make} ${vehicle.model}`;
+          return (
+            <GarageVehicleCard
+              configuration={`${vehicle.configurationState} configuration`}
+              identity={vehicle.nickname ? identity : undefined}
+              key={vehicle.id}
+              mileage={`${vehicle.currentMileage.toLocaleString()} ${vehicle.mileageUnit}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/vehicles/[vehicleId]',
+                  params: { vehicleId: vehicle.id },
+                })
+              }
+              readyPartCount={summary.readyPartCount}
+              title={vehicle.nickname || identity}
+              upcomingEventCount={summary.upcomingEventCount}
+            />
+          );
+        })}
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
+  addButton: {
     alignItems: 'center',
     backgroundColor: tokens.colors.accent,
     borderRadius: tokens.radius,
-    marginTop: tokens.spacing.md,
     minHeight: 48,
-    padding: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
   },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
+  addButtonText: { color: '#ffffff', fontWeight: '700' },
+  cards: { gap: 12, width: '100%' },
+  container: { backgroundColor: tokens.colors.background, flex: 1 },
+  content: {
+    alignSelf: 'center',
+    gap: 20,
+    maxWidth: 720,
+    padding: tokens.spacing.lg,
+    width: '100%',
   },
+  error: { color: '#b91c1c', fontSize: 16 },
+  header: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 16,
+    justifyContent: 'space-between',
+  },
+  heading: { color: tokens.colors.text, fontSize: 28, fontWeight: '700' },
+  subtitle: { color: tokens.colors.muted, fontSize: 16, marginTop: 4 },
 });

@@ -184,7 +184,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-07 — Garage Home
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-01
 - **FR/AC:** FR-HOME-001..004
 - **Work:** vehicle-centric cards, sorting scaffold by attention, event/parts counters as zero/placeholder until later phases, optional photo/nickname.

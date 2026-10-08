@@ -80,6 +80,48 @@ export function EmptyState({ body, title }: { body: string; title: string }) {
   );
 }
 
+export function GarageVehicleCard({
+  configuration,
+  identity,
+  mileage,
+  onPress,
+  readyPartCount,
+  title,
+  upcomingEventCount,
+}: {
+  configuration: string;
+  identity?: string;
+  mileage: string;
+  onPress: PressableProps['onPress'];
+  readyPartCount: number;
+  title: string;
+  upcomingEventCount: number;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={`Open ${title}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.vehicleCard,
+        pressed && styles.vehicleCardPressed,
+      ]}
+    >
+      <Text style={styles.vehicleTitle}>{title}</Text>
+      {identity ? <Text style={styles.vehicleIdentity}>{identity}</Text> : null}
+      <Text style={styles.vehicleDetail}>{mileage}</Text>
+      <Text style={styles.vehicleDetail}>{configuration}</Text>
+      <Text style={styles.vehicleAttention}>Attention summary pending</Text>
+      <View style={styles.vehicleCounters}>
+        <Text style={styles.vehicleCounter}>
+          Upcoming events: {upcomingEventCount}
+        </Text>
+        <Text style={styles.vehicleCounter}>Parts ready: {readyPartCount}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 export function QuickAddButton({ onPress }: Pick<PressableProps, 'onPress'>) {
   return (
     <Button
@@ -150,4 +192,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
+  vehicleAttention: {
+    color: tokens.colors.muted,
+    fontSize: 14,
+    marginTop: 12,
+  },
+  vehicleCard: {
+    backgroundColor: tokens.colors.surface,
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    padding: tokens.spacing.md,
+    width: '100%',
+  },
+  vehicleCardPressed: { opacity: 0.8 },
+  vehicleCounter: { color: tokens.colors.muted, fontSize: 13 },
+  vehicleCounters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 14,
+    marginTop: 8,
+  },
+  vehicleDetail: { color: tokens.colors.text, fontSize: 15, marginTop: 6 },
+  vehicleIdentity: { color: tokens.colors.muted, fontSize: 15, marginTop: 4 },
+  vehicleTitle: { color: tokens.colors.text, fontSize: 20, fontWeight: '700' },
 });
