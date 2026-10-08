@@ -185,6 +185,18 @@ export default function VehicleOverviewScreen() {
       <Text style={styles.mileage}>
         {vehicle.currentMileage.toLocaleString()} {vehicle.mileageUnit}
       </Text>
+      <Button
+        accessibilityLabel="Quick Add for this vehicle"
+        onPress={() =>
+          router.push({
+            pathname: '/quick-add',
+            params: { vehicleId },
+          })
+        }
+        style={styles.secondaryButton}
+      >
+        <ButtonText style={styles.secondaryText}>+ Quick Add</ButtonText>
+      </Button>
 
       <OverviewSection title="Current configuration">
         <Text style={styles.sectionBody}>

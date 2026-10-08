@@ -228,7 +228,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-02 — Quick Add text + contextual capture
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-01
 - **FR/AC:** FR-INBOX-001..004, FR-INBOX-007
 - **Work:** global Quick Add, inherited Vehicle/Event/Work context, immediate save, simple offline local queue path.
