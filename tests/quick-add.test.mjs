@@ -40,6 +40,20 @@ test('Vehicle Overview passes Vehicle context into Quick Add', async () => {
   assert.match(screen, /workPlanId: workPlanId as Uuid/);
 });
 
+test('Quick Add validates, saves, and reopens private reference URLs', async () => {
+  const screen = await readFile(
+    new URL('apps/mobile/src/app/quick-add.tsx', root),
+    'utf8',
+  );
+
+  assert.match(screen, /Quick Add reference URL/);
+  assert.match(screen, /if \(url && !isHttpUrl\(url\)\)/);
+  assert.match(screen, /savedUrl: url \|\| undefined/);
+  assert.match(screen, /Saved links stay private/);
+  assert.match(screen, /Linking\.openURL\(lastSavedUrl\)/);
+  assert.match(screen, /Open saved link/);
+});
+
 test('web config supports the SQLite queue', async () => {
   const metroConfig = await readFile(
     new URL('apps/mobile/metro.config.js', root),

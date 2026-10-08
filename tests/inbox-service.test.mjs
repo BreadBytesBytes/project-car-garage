@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { SupabaseInboxService } from '../apps/mobile/src/services/inbox.ts';
+import {
+  isHttpUrl,
+  SupabaseInboxService,
+} from '../apps/mobile/src/services/inbox.ts';
 
 const inboxRow = {
   id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -49,6 +52,44 @@ test('InboxService validates then captures original content and context', async 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, 'capture_inbox_item');
   assert.equal(calls[0].input.capture_raw_text, inboxRow.raw_text);
+});
+
+test('InboxService accepts only reopenable HTTP and HTTPS references', async () => {
+  const calls = [];
+  const service = new SupabaseInboxService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return {
+        data: {
+          ...inboxRow,
+          raw_text: input.capture_raw_text,
+          saved_url: input.capture_saved_url,
+        },
+        error: null,
+      };
+    },
+  });
+
+  assert.equal(isHttpUrl('https://example.com/product?id=123'), true);
+  assert.equal(isHttpUrl('http://example.com/forum/thread'), true);
+  assert.equal(isHttpUrl('javascript:alert(1)'), false);
+  assert.equal(isHttpUrl('example.com/product'), false);
+
+  const invalid = await service.capture({ savedUrl: 'example.com/product' });
+  const captured = await service.capture({
+    rawText: 'Compare fitment later',
+    savedUrl: ' https://example.com/product?id=123 ',
+  });
+
+  assert.equal(invalid.ok, false);
+  assert.equal(captured.ok, true);
+  assert.equal(captured.data.rawText, 'Compare fitment later');
+  assert.equal(captured.data.savedUrl, 'https://example.com/product?id=123');
+  assert.equal(calls.length, 1);
+  assert.equal(
+    calls[0].input.capture_saved_url,
+    'https://example.com/product?id=123',
+  );
 });
 
 test('InboxService lists and applies controlled lifecycle operations', async () => {

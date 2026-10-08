@@ -236,7 +236,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-03 — Quick Add URL capture / private reference input
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-01
 - **FR/AC:** FR-INBOX-003, FR-INBOX-010; AC-014
 - **Work:** paste URL, optional note, context, destination suggestion later; no metadata scraper required.

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -14,7 +15,7 @@ import {
 } from 'react-native';
 
 import { supabase } from '../lib/supabase';
-import { SupabaseInboxService } from '../services/inbox';
+import { isHttpUrl, SupabaseInboxService } from '../services/inbox';
 import {
   pendingInboxCaptureStore,
   retryPendingInboxCaptures,
@@ -29,7 +30,9 @@ export default function QuickAddScreen() {
   }>();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [lastSavedUrl, setLastSavedUrl] = useState<string | null>(null);
   const [rawText, setRawText] = useState('');
+  const [savedUrl, setSavedUrl] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -41,8 +44,14 @@ export default function QuickAddScreen() {
   }, []);
 
   async function save() {
-    if (!rawText.trim()) {
-      setError('Enter a note to capture.');
+    const note = rawText.trim();
+    const url = savedUrl.trim();
+    if (!note && !url) {
+      setError('Enter a note or reference URL to capture.');
+      return;
+    }
+    if (url && !isHttpUrl(url)) {
+      setError('Enter a valid HTTP or HTTPS URL.');
       return;
     }
 
@@ -54,7 +63,8 @@ export default function QuickAddScreen() {
         supabase ? new SupabaseInboxService(supabase) : null,
         pendingInboxCaptureStore,
         {
-          rawText,
+          rawText: note || undefined,
+          savedUrl: url || undefined,
           vehicleId: vehicleId as Uuid | undefined,
           eventId: eventId as Uuid | undefined,
           workPlanId: workPlanId as Uuid | undefined,
@@ -65,6 +75,8 @@ export default function QuickAddScreen() {
         return;
       }
       setRawText('');
+      setSavedUrl('');
+      setLastSavedUrl(url || null);
       setMessage(
         result.data.state === 'saved'
           ? 'Saved to Inbox.'
@@ -74,6 +86,16 @@ export default function QuickAddScreen() {
       setError('Unable to save this capture locally. Try again.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function openLastSavedUrl() {
+    if (!lastSavedUrl) return;
+    setError(null);
+    try {
+      await Linking.openURL(lastSavedUrl);
+    } catch {
+      setError('Unable to open the saved link.');
     }
   }
 
@@ -96,9 +118,9 @@ export default function QuickAddScreen() {
           vehicleId={vehicleId}
           workPlanId={workPlanId}
         />
+        <Text style={styles.label}>Note (optional)</Text>
         <TextInput
           accessibilityLabel="Quick Add text"
-          autoFocus
           maxLength={10000}
           multiline
           onChangeText={setRawText}
@@ -107,6 +129,21 @@ export default function QuickAddScreen() {
           textAlignVertical="top"
           value={rawText}
         />
+        <Text style={styles.label}>Reference URL (optional)</Text>
+        <TextInput
+          accessibilityLabel="Quick Add reference URL"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          onChangeText={setSavedUrl}
+          placeholder="https://example.com/product-or-forum-post"
+          style={styles.urlInput}
+          value={savedUrl}
+        />
+        <Text style={styles.helper}>
+          Saved links stay private and are organized later. Page details are not
+          downloaded automatically.
+        </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {message ? (
           <Text accessibilityLiveRegion="polite" style={styles.message}>
@@ -126,6 +163,20 @@ export default function QuickAddScreen() {
             <ButtonText style={styles.saveText}>Save to Inbox</ButtonText>
           )}
         </Button>
+        {lastSavedUrl ? (
+          <View style={styles.savedLinkCard}>
+            <Text style={styles.savedLink} numberOfLines={2}>
+              {lastSavedUrl}
+            </Text>
+            <Button
+              accessibilityLabel="Open saved link"
+              onPress={() => void openLastSavedUrl()}
+              style={styles.openButton}
+            >
+              <ButtonText style={styles.openText}>Open saved link</ButtonText>
+            </Button>
+          </View>
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -180,7 +231,18 @@ const styles = StyleSheet.create({
     minHeight: 150,
     padding: 14,
   },
+  helper: { color: tokens.colors.muted, fontSize: 13, lineHeight: 19 },
+  label: { color: tokens.colors.text, fontSize: 15, fontWeight: '600' },
   message: { color: '#166534', fontSize: 15 },
+  openButton: {
+    alignItems: 'center',
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    minHeight: 48,
+    padding: 13,
+  },
+  openText: { color: tokens.colors.text, fontWeight: '700' },
   saveButton: {
     alignItems: 'center',
     backgroundColor: tokens.colors.accent,
@@ -189,5 +251,24 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   saveText: { color: '#ffffff', fontWeight: '700' },
+  savedLink: { color: tokens.colors.accent, fontSize: 14 },
+  savedLinkCard: {
+    backgroundColor: tokens.colors.surface,
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    gap: 10,
+    padding: 12,
+  },
   title: { color: tokens.colors.text, fontSize: 26, fontWeight: '700' },
+  urlInput: {
+    backgroundColor: tokens.colors.surface,
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    color: tokens.colors.text,
+    fontSize: 16,
+    minHeight: 48,
+    paddingHorizontal: 14,
+  },
 });
