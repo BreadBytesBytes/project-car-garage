@@ -1,9 +1,17 @@
-import type { Vehicle } from '@project-car-garage/domain';
-import { Button, ButtonText, Screen, tokens } from '@project-car-garage/ui';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import type { Vehicle, VehicleConfiguration } from '@project-car-garage/domain';
+import {
+  Button,
+  ButtonText,
+  OverviewSection,
+  Screen,
+  tokens,
+} from '@project-car-garage/ui';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,32 +24,50 @@ import { SupabaseVehicleService } from '../../../services/vehicles';
 export default function VehicleOverviewScreen() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
   const router = useRouter();
+  const [configuration, setConfiguration] =
+    useState<VehicleConfiguration | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mileage, setMileage] = useState('');
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
-  useEffect(() => {
-    if (!supabase || !vehicleId) return;
-    let active = true;
-    void new SupabaseVehicleService(supabase)
-      .getVehicle(vehicleId as Vehicle['id'])
-      .then((result) => {
-        if (!active) return;
-        if (result.ok && result.data) {
-          setVehicle(result.data);
-          setMileage(String(result.data.currentMileage));
-        } else {
-          setError(result.ok ? 'Vehicle not found.' : result.error.message);
-        }
-      })
-      .catch(() => {
-        if (active) setError('Unable to load the vehicle. Try again.');
-      });
-    return () => {
-      active = false;
-    };
-  }, [vehicleId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!supabase || !vehicleId) return;
+      let active = true;
+      const service = new SupabaseVehicleService(supabase);
+      void Promise.all([
+        service.getVehicle(vehicleId as Vehicle['id']),
+        service.getVehicleConfiguration(vehicleId as Vehicle['id']),
+      ])
+        .then(([vehicleResult, configurationResult]) => {
+          if (!active) return;
+          if (vehicleResult.ok && vehicleResult.data) {
+            setVehicle(vehicleResult.data);
+            setMileage(String(vehicleResult.data.currentMileage));
+          } else {
+            setError(
+              vehicleResult.ok
+                ? 'Vehicle not found.'
+                : vehicleResult.error.message,
+            );
+            return;
+          }
+          if (configurationResult.ok) {
+            setConfiguration(configurationResult.data);
+            setError(null);
+          } else {
+            setError(configurationResult.error.message);
+          }
+        })
+        .catch(() => {
+          if (active) setError('Unable to load the vehicle. Try again.');
+        });
+      return () => {
+        active = false;
+      };
+    }, [vehicleId]),
+  );
 
   async function updateMileage() {
     if (!supabase || !vehicleId || !mileage.trim()) {
@@ -69,14 +95,14 @@ export default function VehicleOverviewScreen() {
     }
   }
 
-  if (error && !vehicle) {
+  if (error && (!vehicle || !configuration)) {
     return (
       <Screen>
         <Text style={styles.error}>{error}</Text>
       </Screen>
     );
   }
-  if (!vehicle) {
+  if (!vehicle || !configuration) {
     return (
       <Screen>
         <ActivityIndicator accessibilityLabel="Loading vehicle" size="large" />
@@ -84,8 +110,23 @@ export default function VehicleOverviewScreen() {
     );
   }
 
+  const currentComponents = configuration.components.filter(
+    (component) => component.isCurrent,
+  );
+  const primaryUsage = configuration.usageProfiles.find(
+    (profile) => profile.isPrimary,
+  );
+  const installedModifications = configuration.modifications.filter(
+    (modification) => modification.status === 'installed',
+  );
+
   return (
-    <Screen>
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      style={styles.container}
+    >
+      <Text style={styles.eyebrow}>Confirmed facts</Text>
       <Text style={styles.title}>
         {vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}`}
       </Text>
@@ -97,6 +138,79 @@ export default function VehicleOverviewScreen() {
       <Text style={styles.mileage}>
         {vehicle.currentMileage.toLocaleString()} {vehicle.mileageUnit}
       </Text>
+
+      <OverviewSection title="Current configuration">
+        <Text style={styles.sectionBody}>
+          {label(vehicle.configurationState)}
+          {primaryUsage
+            ? ` · Primary use: ${label(primaryUsage.usageMode)}`
+            : ''}
+        </Text>
+        {currentComponents.map((component) => (
+          <Text key={component.id} style={styles.sectionBody}>
+            {label(component.componentType)}:{' '}
+            {component.model || component.family || 'Details not recorded'}
+          </Text>
+        ))}
+        <Text style={styles.sectionBody}>
+          Installed modifications: {installedModifications.length}
+        </Text>
+        <Button
+          accessibilityLabel="Edit current configuration"
+          onPress={() =>
+            router.push({
+              pathname: '/vehicles/[vehicleId]/configuration',
+              params: { vehicleId },
+            })
+          }
+          style={styles.secondaryButton}
+        >
+          <ButtonText style={styles.secondaryText}>
+            Edit configuration
+          </ButtonText>
+        </Button>
+      </OverviewSection>
+
+      <OverviewSection
+        emptyBody="No safety, blocker, or priority items recorded."
+        title="Needs Attention"
+      />
+      <OverviewSection
+        emptyBody="No active work is linked to this vehicle."
+        title="Current Work"
+      />
+      <OverviewSection
+        emptyBody="No ready-to-install parts are linked to this vehicle."
+        title="Parts Ready"
+      />
+      <OverviewSection
+        emptyBody="No upcoming event is linked to this vehicle."
+        title="Upcoming Event"
+      />
+      <OverviewSection
+        emptyBody="No maintenance status recorded. Unknown history is not overdue."
+        title="Maintenance"
+      />
+      <OverviewSection
+        emptyBody="No completed work history is recorded yet."
+        title="Recent History"
+      />
+
+      <Button
+        accessibilityLabel="Plan My Next Work Session"
+        onPress={() =>
+          Alert.alert(
+            'Plan My Next Work Session',
+            'Work-session planning arrives in Phase 2.',
+          )
+        }
+        style={styles.planButton}
+      >
+        <ButtonText style={styles.planText}>
+          Plan My Next Work Session
+        </ButtonText>
+      </Button>
+
       <View style={styles.mileageForm}>
         <Text style={styles.label}>Current mileage</Text>
         <TextInput
@@ -121,42 +235,32 @@ export default function VehicleOverviewScreen() {
         </Button>
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.body}>
-        Vehicle saved. Detailed overview sections arrive later in Phase 1.
-      </Text>
-      <Button
-        accessibilityLabel="Edit current configuration"
-        onPress={() =>
-          router.push({
-            pathname: '/vehicles/[vehicleId]/configuration',
-            params: { vehicleId },
-          })
-        }
-        style={styles.editButton}
-      >
-        <ButtonText style={styles.editText}>Edit configuration</ButtonText>
-      </Button>
-    </Screen>
+    </ScrollView>
   );
 }
 
+function label(value: string) {
+  const words = value.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 const styles = StyleSheet.create({
-  body: {
-    color: tokens.colors.muted,
-    fontSize: 16,
-    marginTop: 24,
-    textAlign: 'center',
+  container: { backgroundColor: tokens.colors.background, flex: 1 },
+  content: {
+    alignItems: 'stretch',
+    gap: 14,
+    padding: tokens.spacing.lg,
+    paddingBottom: 48,
   },
   error: { color: '#b91c1c', fontSize: 16 },
-  editButton: {
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    marginTop: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+  eyebrow: {
+    color: tokens.colors.accent,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
-  editText: { color: '#ffffff', fontWeight: '700' },
-  identity: { color: tokens.colors.muted, fontSize: 18, marginTop: 6 },
+  identity: { color: tokens.colors.muted, fontSize: 18 },
   input: {
     backgroundColor: tokens.colors.surface,
     borderColor: tokens.colors.border,
@@ -171,9 +275,29 @@ const styles = StyleSheet.create({
     color: tokens.colors.text,
     fontSize: 18,
     fontWeight: '600',
-    marginTop: 16,
   },
-  mileageForm: { marginTop: 20, width: '100%' },
+  mileageForm: {
+    backgroundColor: tokens.colors.surface,
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    padding: tokens.spacing.md,
+    width: '100%',
+  },
+  planButton: {
+    alignItems: 'center',
+    backgroundColor: tokens.colors.accent,
+    borderRadius: tokens.radius,
+    minHeight: 48,
+    padding: 14,
+  },
+  planText: { color: '#ffffff', fontWeight: '700' },
+  sectionBody: {
+    color: tokens.colors.muted,
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 8,
+  },
   secondaryButton: {
     alignItems: 'center',
     borderColor: tokens.colors.border,
@@ -188,6 +312,5 @@ const styles = StyleSheet.create({
     color: tokens.colors.text,
     fontSize: 28,
     fontWeight: '700',
-    textAlign: 'center',
   },
 });

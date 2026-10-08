@@ -122,6 +122,19 @@ export function GarageVehicleCard({
   );
 }
 
+export function OverviewSection({
+  children,
+  emptyBody,
+  title,
+}: PropsWithChildren<{ emptyBody?: string; title: string }>) {
+  return (
+    <View style={styles.overviewSection}>
+      <Text style={styles.overviewSectionTitle}>{title}</Text>
+      {children ?? <Text style={styles.overviewSectionBody}>{emptyBody}</Text>}
+    </View>
+  );
+}
+
 export function QuickAddButton({ onPress }: Pick<PressableProps, 'onPress'>) {
   return (
     <Button
@@ -154,6 +167,25 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     padding: tokens.spacing.lg,
     width: '100%',
+  },
+  overviewSection: {
+    backgroundColor: tokens.colors.surface,
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    padding: tokens.spacing.md,
+    width: '100%',
+  },
+  overviewSectionBody: {
+    color: tokens.colors.muted,
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 8,
+  },
+  overviewSectionTitle: {
+    color: tokens.colors.text,
+    fontSize: 18,
+    fontWeight: '700',
   },
   quickAdd: {
     alignItems: 'center',

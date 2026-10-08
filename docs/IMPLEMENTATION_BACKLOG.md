@@ -192,7 +192,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P1-08 — Vehicle Overview
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P1-07
 - **FR/AC:** FR-HOME-005..008
 - **Work:** scrollable sections: Needs Attention, Current Work, Parts Ready, Upcoming Event, Maintenance, Recent History, configuration summary, Plan My Next Work Session placeholder.
