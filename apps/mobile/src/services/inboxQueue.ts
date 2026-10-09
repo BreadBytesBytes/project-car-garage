@@ -6,7 +6,8 @@ import {
   type InboxService,
   type ServiceResult,
 } from '@project-car-garage/domain';
-import type { SQLiteDatabase } from 'expo-sqlite';
+
+import { getLocalDatabase } from './localDatabase.ts';
 
 export type PendingInboxCapture = Readonly<{
   id: number;
@@ -43,14 +44,10 @@ type PendingRow = {
 
 // ponytail: P7-02 replaces this at-least-once queue with idempotent generic sync.
 class SqlitePendingInboxCaptureStore implements PendingInboxCaptureStore {
-  private database?: Promise<SQLiteDatabase>;
   private initialized = false;
 
   private async getDatabase() {
-    this.database ??= import('expo-sqlite').then(({ openDatabaseAsync }) =>
-      openDatabaseAsync('project-car-garage.db'),
-    );
-    const database = await this.database;
+    const database = await getLocalDatabase();
     if (!this.initialized) {
       await database.execAsync(`
         create table if not exists pending_inbox_captures (

@@ -4,7 +4,8 @@ import type {
   UtcTimestamp,
   Uuid,
 } from '@project-car-garage/domain';
-import type { SQLiteDatabase } from 'expo-sqlite';
+
+import { getLocalDatabase } from './localDatabase.ts';
 
 export type LocalAttachmentStatus = 'local' | 'pending' | 'uploaded' | 'failed';
 
@@ -73,14 +74,10 @@ function mapRow(row: AttachmentRow): LocalAttachment {
 }
 
 class SqliteLocalAttachmentStore implements LocalAttachmentStore {
-  private database?: Promise<SQLiteDatabase>;
   private initialized = false;
 
   private async getDatabase() {
-    this.database ??= import('expo-sqlite').then(({ openDatabaseAsync }) =>
-      openDatabaseAsync('project-car-garage.db'),
-    );
-    const database = await this.database;
+    const database = await getLocalDatabase();
     if (!this.initialized) {
       await database.execAsync(`
         create table if not exists local_attachments (
@@ -164,6 +161,7 @@ class SqliteLocalAttachmentStore implements LocalAttachmentStore {
   }
 
   async markPendingInbox(ids: readonly Uuid[]) {
+    if (ids.length === 0) return;
     const database = await this.getDatabase();
     await database.withTransactionAsync(async () => {
       for (const id of ids) {
@@ -177,6 +175,7 @@ class SqliteLocalAttachmentStore implements LocalAttachmentStore {
   }
 
   async attachToInbox(ids: readonly Uuid[], inboxItemId: Uuid) {
+    if (ids.length === 0) return;
     const database = await this.getDatabase();
     await database.withTransactionAsync(async () => {
       for (const id of ids) {

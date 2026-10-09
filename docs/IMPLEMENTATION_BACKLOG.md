@@ -252,7 +252,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-05 — Garage Inbox review and manual classification
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-01..04
 - **FR/AC:** FR-INBOX-005..009; AC-002
 - **Work:** destinations Issue, Task, Part, Research, Note; advisory suggested type placeholder; process/dismiss; no Inbox Zero nagging.

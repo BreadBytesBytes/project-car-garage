@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import {
   retryPendingInboxCaptures,
   saveInboxCapture,
 } from '../apps/mobile/src/services/inboxQueue.ts';
+
+const root = new URL('../', import.meta.url);
 
 function createStore() {
   const pending = [];
@@ -101,4 +104,24 @@ test('Quick Add retains offline captures and retries them later', async () => {
   assert.equal(linked.length, 1);
   assert.equal(linked[0].item.id, capturedItem.id);
   assert.equal(linked[0].input.rawText, capturedItem.rawText);
+});
+
+test('local queues share one SQLite database open on web', async () => {
+  const [database, inboxQueue, attachmentQueue] = await Promise.all([
+    readFile(
+      new URL('apps/mobile/src/services/localDatabase.ts', root),
+      'utf8',
+    ),
+    readFile(new URL('apps/mobile/src/services/inboxQueue.ts', root), 'utf8'),
+    readFile(
+      new URL('apps/mobile/src/services/attachmentQueue.ts', root),
+      'utf8',
+    ),
+  ]);
+
+  assert.match(database, /database \?\?= import\('expo-sqlite'\)/);
+  assert.match(inboxQueue, /getLocalDatabase\(\)/);
+  assert.match(attachmentQueue, /getLocalDatabase\(\)/);
+  assert.doesNotMatch(inboxQueue, /openDatabaseAsync/);
+  assert.doesNotMatch(attachmentQueue, /openDatabaseAsync/);
 });
