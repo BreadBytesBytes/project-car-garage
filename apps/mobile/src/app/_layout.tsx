@@ -50,6 +50,10 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="inbox"
+          options={{ headerShown: true, title: 'Garage Inbox' }}
+        />
+        <Stack.Screen
           name="developer"
           options={{ headerShown: true, title: 'Developer' }}
         />

@@ -32,6 +32,7 @@ export interface LocalAttachmentStore {
   add(input: AddLocalAttachmentInput): Promise<LocalAttachment>;
   listDrafts(): Promise<readonly LocalAttachment[]>;
   listPending(): Promise<readonly LocalAttachment[]>;
+  listForInbox(inboxItemId: Uuid): Promise<readonly LocalAttachment[]>;
   markPendingInbox(ids: readonly Uuid[]): Promise<void>;
   attachToInbox(ids: readonly Uuid[], inboxItemId: Uuid): Promise<void>;
   markUploaded(id: Uuid, storagePath: string): Promise<void>;
@@ -147,6 +148,17 @@ class SqliteLocalAttachmentStore implements LocalAttachmentStore {
       `select * from local_attachments
        where inbox_item_id is not null and status in ('pending', 'failed')
        order by created_at, id`,
+    );
+    return rows.map(mapRow);
+  }
+
+  async listForInbox(inboxItemId: Uuid) {
+    const database = await this.getDatabase();
+    const rows = await database.getAllAsync<AttachmentRow>(
+      `select * from local_attachments
+       where inbox_item_id = ?
+       order by created_at, id`,
+      inboxItemId,
     );
     return rows.map(mapRow);
   }

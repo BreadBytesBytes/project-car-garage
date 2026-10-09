@@ -197,10 +197,11 @@ export function QuickAddMedia({
         />
       </View>
       {attachments.map((attachment) => (
-        <AttachmentPreview
+        <LocalAttachmentPreview
           attachment={attachment}
           key={attachment.id}
           onRemove={() => void remove(attachment.id)}
+          statusLabel="Saved locally · Pending Inbox save"
         />
       ))}
       <Text style={styles.helper}>
@@ -233,12 +234,14 @@ function MediaButton({
   );
 }
 
-function AttachmentPreview({
+export function LocalAttachmentPreview({
   attachment,
   onRemove,
+  statusLabel,
 }: {
   attachment: LocalAttachment;
-  onRemove(): void;
+  onRemove?: () => void;
+  statusLabel: string;
 }) {
   const player = useAudioPlayer(
     attachment.type === 'audio' ? attachment.localUri : null,
@@ -270,15 +273,17 @@ function AttachmentPreview({
         <Text numberOfLines={1} style={styles.fileName}>
           {attachment.fileName}
         </Text>
-        <Text style={styles.status}>Saved locally · Pending Inbox save</Text>
+        <Text style={styles.status}>{statusLabel}</Text>
       </View>
-      <Button
-        accessibilityLabel={`Remove ${attachment.type}`}
-        onPress={onRemove}
-        style={styles.removeButton}
-      >
-        <ButtonText style={styles.removeText}>Remove</ButtonText>
-      </Button>
+      {onRemove ? (
+        <Button
+          accessibilityLabel={`Remove ${attachment.type}`}
+          onPress={onRemove}
+          style={styles.removeButton}
+        >
+          <ButtonText style={styles.removeText}>Remove</ButtonText>
+        </Button>
+      ) : null}
     </View>
   );
 }

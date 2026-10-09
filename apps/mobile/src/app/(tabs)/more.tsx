@@ -33,11 +33,23 @@ export default function MoreScreen() {
         <Text style={styles.email}>Signed in as {session?.user.email}</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Button
-          accessibilityLabel="Open account settings"
-          onPress={() => router.push('/account')}
+          accessibilityLabel="Open Garage Inbox"
+          onPress={() => router.push('/inbox')}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
-          <ButtonText style={styles.buttonText}>Account settings</ButtonText>
+          <ButtonText style={styles.buttonText}>Garage Inbox</ButtonText>
+        </Button>
+        <Button
+          accessibilityLabel="Open account settings"
+          onPress={() => router.push('/account')}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <ButtonText style={styles.secondaryButtonText}>
+            Account settings
+          </ButtonText>
         </Button>
         <Button
           accessibilityLabel="Open developer controls"
@@ -68,7 +80,7 @@ export default function MoreScreen() {
           />
         ) : (
           <EmptyState
-            body="Garage Inbox, search, references, knowledge, archives, and additional settings will appear here as they are built."
+            body="Search, references, knowledge, archives, and additional settings will appear here as they are built."
             title="More garage tools are coming"
           />
         )}

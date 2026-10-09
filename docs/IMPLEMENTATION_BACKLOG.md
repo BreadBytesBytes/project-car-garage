@@ -244,7 +244,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-04 — Media attachments: photos and voice recording
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-01
 - **FR/AC:** FR-INBOX-003; FR-SET-006; AC-010 partial
 - **Work:** contextual permission requests; local-first attachment record; Expo audio recording/playback; photo capture/picker; pending upload state.

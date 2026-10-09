@@ -70,6 +70,7 @@ test('Quick Add writes locally before sending and clears successful captures', a
 
 test('Quick Add retains offline captures and retries them later', async () => {
   const { pending, store } = createStore();
+  const linked = [];
   const offlineService = {
     async capture() {
       return {
@@ -93,7 +94,11 @@ test('Quick Add retains offline captures and retries them later', async () => {
       },
     },
     store,
+    async (item, input) => linked.push({ item, input }),
   );
   assert.deepEqual(retried, { pending: 0, synced: 1 });
   assert.equal(pending.length, 0);
+  assert.equal(linked.length, 1);
+  assert.equal(linked[0].item.id, capturedItem.id);
+  assert.equal(linked[0].input.rawText, capturedItem.rawText);
 });

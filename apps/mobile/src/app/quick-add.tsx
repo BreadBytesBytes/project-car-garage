@@ -25,9 +25,9 @@ import { SupabaseAttachmentService } from '../services/attachments';
 import { isHttpUrl, SupabaseInboxService } from '../services/inbox';
 import {
   pendingInboxCaptureStore,
-  retryPendingInboxCaptures,
   saveInboxCapture,
 } from '../services/inboxQueue';
+import { syncPendingInbox } from '../services/inboxSync';
 
 export default function QuickAddScreen() {
   const { eventId, vehicleId, workPlanId } = useLocalSearchParams<{
@@ -55,23 +55,10 @@ export default function QuickAddScreen() {
           ),
         );
         if (!supabase) return;
-        await retryPendingInboxCaptures(
-          new SupabaseInboxService(supabase),
-          pendingInboxCaptureStore,
-          async (item, input) => {
-            await localAttachmentStore.attachToInbox(
-              input.attachmentIds ?? [],
-              item.id,
-            );
-          },
-        );
-        const uploads = await uploadPendingAttachments(
-          new SupabaseAttachmentService(supabase),
-          localAttachmentStore,
-        );
-        if (uploads.pending > 0) {
+        const sync = await syncPendingInbox(supabase);
+        if (sync.attachments.pending > 0) {
           setMessage(
-            `${uploads.pending} attachment${uploads.pending === 1 ? '' : 's'} saved locally and pending upload.`,
+            `${sync.attachments.pending} attachment${sync.attachments.pending === 1 ? '' : 's'} saved locally and pending upload.`,
           );
         }
       } catch {
