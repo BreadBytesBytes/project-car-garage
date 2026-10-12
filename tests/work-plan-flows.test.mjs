@@ -49,6 +49,18 @@ test('Work Mode keeps controls large and unfinished work open', async () => {
   assert.doesNotMatch(workMode, /setTaskStatus|completeWorkPlan/);
 });
 
+test('Work list exposes the last unfinished garage-session outcome', async () => {
+  const work = await readFile(
+    new URL('apps/mobile/src/app/(tabs)/work.tsx', root),
+    'utf8',
+  );
+
+  assert.match(work, /workPlanStatus\(plan\)/);
+  assert.match(work, /lastSessionOutcome === 'partial'/);
+  assert.match(work, /Partially Complete/);
+  assert.match(work, /lastSessionOutcome === 'blocked'/);
+});
+
 test('Work Plans can start manually, from a Vehicle or from a Task', async () => {
   const [form, vehicle, task] = await Promise.all([
     readFile(new URL('apps/mobile/src/app/work-plans/new.tsx', root), 'utf8'),

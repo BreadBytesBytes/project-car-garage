@@ -120,7 +120,7 @@ export default function WorkScreen() {
           <View style={styles.cardContent}>
             <Text style={styles.cardTitle}>{plan.title}</Text>
             <Text style={styles.meta}>
-              {label(plan.status)}
+              {workPlanStatus(plan)}
               {plan.plannedDate ? ` · ${plan.plannedDate}` : ''}
               {plan.availableTimeBucket
                 ? ` · ${label(plan.availableTimeBucket)}`
@@ -195,6 +195,16 @@ function label(value: string) {
   return value
     .replaceAll('_', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function workPlanStatus(plan: WorkPlan) {
+  if (plan.status === 'planned' && plan.lastSessionOutcome === 'partial') {
+    return 'Partially Complete';
+  }
+  if (plan.status === 'planned' && plan.lastSessionOutcome === 'blocked') {
+    return 'Blocked';
+  }
+  return label(plan.status);
 }
 
 const styles = StyleSheet.create({

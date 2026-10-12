@@ -18,7 +18,7 @@ test('Quick Add captures Garage text through the local-first queue', async () =>
   assert.match(screen, /Garage-wide capture/);
   assert.match(screen, /saveInboxCapture/);
   assert.match(screen, /pendingInboxCaptureStore/);
-  assert.match(screen, /Saved offline/);
+  assert.match(screen, /router\.back\(\)/);
 });
 
 test('Vehicle Overview passes Vehicle context into Quick Add', async () => {
@@ -40,18 +40,18 @@ test('Vehicle Overview passes Vehicle context into Quick Add', async () => {
   assert.match(screen, /workPlanId: workPlanId as Uuid/);
 });
 
-test('Quick Add validates, saves, and reopens private reference URLs', async () => {
-  const screen = await readFile(
-    new URL('apps/mobile/src/app/quick-add.tsx', root),
-    'utf8',
-  );
+test('Quick Add validates and saves private reference URLs that Inbox reopens', async () => {
+  const [screen, inbox] = await Promise.all([
+    readFile(new URL('apps/mobile/src/app/quick-add.tsx', root), 'utf8'),
+    readFile(new URL('apps/mobile/src/app/inbox.tsx', root), 'utf8'),
+  ]);
 
   assert.match(screen, /Quick Add reference URL/);
   assert.match(screen, /if \(url && !isHttpUrl\(url\)\)/);
   assert.match(screen, /savedUrl: url \|\| undefined/);
   assert.match(screen, /Saved links stay private/);
-  assert.match(screen, /Linking\.openURL\(lastSavedUrl\)/);
-  assert.match(screen, /Open saved link/);
+  assert.match(inbox, /Linking\.openURL\(url\)/);
+  assert.match(inbox, /Open Inbox saved link/);
 });
 
 test('web config supports the SQLite queue', async () => {

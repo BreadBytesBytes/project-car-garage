@@ -1,11 +1,10 @@
 import type { Uuid } from '@project-car-garage/domain';
 import { Button, ButtonText, tokens } from '@project-car-garage/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -38,7 +37,6 @@ export default function QuickAddScreen() {
   }>();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [lastSavedUrl, setLastSavedUrl] = useState<string | null>(null);
   const [attachments, setAttachments] = useState<readonly LocalAttachment[]>(
     [],
   );
@@ -108,42 +106,22 @@ export default function QuickAddScreen() {
       }
       setRawText('');
       setSavedUrl('');
-      setLastSavedUrl(url || null);
       if (result.data.state === 'queued') {
         await localAttachmentStore.markPendingInbox(
           attachments.map((attachment) => attachment.id),
         );
-        setMessage(
-          'Saved offline. It will retry when Quick Add is opened online.',
-        );
       } else if (supabase && attachments.length > 0) {
-        const uploads = await uploadPendingAttachments(
+        await uploadPendingAttachments(
           new SupabaseAttachmentService(supabase),
           localAttachmentStore,
         );
-        setMessage(
-          uploads.pending > 0
-            ? `Saved to Inbox. ${uploads.pending} attachment${uploads.pending === 1 ? '' : 's'} saved locally and pending upload.`
-            : 'Saved to Inbox. Attachments uploaded privately.',
-        );
-      } else {
-        setMessage('Saved to Inbox.');
       }
       setAttachments([]);
+      router.back();
     } catch {
       setError('Unable to save this capture locally. Try again.');
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function openLastSavedUrl() {
-    if (!lastSavedUrl) return;
-    setError(null);
-    try {
-      await Linking.openURL(lastSavedUrl);
-    } catch {
-      setError('Unable to open the saved link.');
     }
   }
 
@@ -228,20 +206,6 @@ export default function QuickAddScreen() {
             <ButtonText style={styles.saveText}>Save to Inbox</ButtonText>
           )}
         </Button>
-        {lastSavedUrl ? (
-          <View style={styles.savedLinkCard}>
-            <Text style={styles.savedLink} numberOfLines={2}>
-              {lastSavedUrl}
-            </Text>
-            <Button
-              accessibilityLabel="Open saved link"
-              onPress={() => void openLastSavedUrl()}
-              style={styles.openButton}
-            >
-              <ButtonText style={styles.openText}>Open saved link</ButtonText>
-            </Button>
-          </View>
-        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -299,15 +263,6 @@ const styles = StyleSheet.create({
   helper: { color: tokens.colors.muted, fontSize: 13, lineHeight: 19 },
   label: { color: tokens.colors.text, fontSize: 15, fontWeight: '600' },
   message: { color: '#166534', fontSize: 15 },
-  openButton: {
-    alignItems: 'center',
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    minHeight: 48,
-    padding: 13,
-  },
-  openText: { color: tokens.colors.text, fontWeight: '700' },
   saveButton: {
     alignItems: 'center',
     backgroundColor: tokens.colors.accent,
@@ -316,15 +271,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   saveText: { color: '#ffffff', fontWeight: '700' },
-  savedLink: { color: tokens.colors.accent, fontSize: 14 },
-  savedLinkCard: {
-    backgroundColor: tokens.colors.surface,
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    gap: 10,
-    padding: 12,
-  },
   title: { color: tokens.colors.text, fontSize: 26, fontWeight: '700' },
   urlInput: {
     backgroundColor: tokens.colors.surface,
