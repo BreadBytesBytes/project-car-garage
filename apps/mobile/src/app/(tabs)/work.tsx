@@ -1,4 +1,4 @@
-import type { Issue, Task } from '@project-car-garage/domain';
+import type { Issue, Task, WorkPlan } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -13,6 +13,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { SupabaseIssueService } from '../../services/issues';
 import { SupabaseTaskService } from '../../services/tasks';
+import { SupabaseWorkPlanService } from '../../services/workPlans';
 
 export default function WorkScreen() {
   const router = useRouter();
@@ -20,6 +21,7 @@ export default function WorkScreen() {
   const [issues, setIssues] = useState<readonly Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [tasks, setTasks] = useState<readonly Task[]>([]);
+  const [workPlans, setWorkPlans] = useState<readonly WorkPlan[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -34,14 +36,17 @@ export default function WorkScreen() {
       void Promise.all([
         new SupabaseIssueService(supabase).listIssues(),
         new SupabaseTaskService(supabase).listTasks(),
+        new SupabaseWorkPlanService(supabase).listPlans(),
       ])
-        .then(([issueResult, taskResult]) => {
+        .then(([issueResult, taskResult, planResult]) => {
           if (!active) return;
           if (!issueResult.ok) setError(issueResult.error.message);
           else if (!taskResult.ok) setError(taskResult.error.message);
+          else if (!planResult.ok) setError(planResult.error.message);
           else {
             setIssues(issueResult.data);
             setTasks(taskResult.data);
+            setWorkPlans(planResult.data);
           }
         })
         .catch(() => {
@@ -77,12 +82,53 @@ export default function WorkScreen() {
         <ActivityIndicator accessibilityLabel="Loading work" size="large" />
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {!loading && !error && issues.length === 0 && tasks.length === 0 ? (
+      {!loading &&
+      !error &&
+      issues.length === 0 &&
+      tasks.length === 0 &&
+      workPlans.length === 0 ? (
         <EmptyState
           body="Record what you observe first. Tasks are the actions you decide to take later."
           title="No active work"
         />
       ) : null}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Work Plans</Text>
+        <Button
+          accessibilityLabel="Create Work Plan"
+          onPress={() => router.push('/work-plans/new')}
+          style={styles.smallButton}
+        >
+          <ButtonText style={styles.smallButtonText}>+ Plan</ButtonText>
+        </Button>
+      </View>
+      {workPlans.length === 0 && !loading ? (
+        <Text style={styles.meta}>No active Work Plans.</Text>
+      ) : null}
+      {workPlans.map((plan) => (
+        <Button
+          accessibilityLabel={`Open Work Plan ${plan.title}`}
+          key={plan.id}
+          onPress={() =>
+            router.push({
+              pathname: '/work-plans/[workPlanId]',
+              params: { workPlanId: plan.id },
+            })
+          }
+          style={styles.card}
+        >
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle}>{plan.title}</Text>
+            <Text style={styles.meta}>
+              {label(plan.status)}
+              {plan.plannedDate ? ` · ${plan.plannedDate}` : ''}
+              {plan.availableTimeBucket
+                ? ` · ${label(plan.availableTimeBucket)}`
+                : ''}
+            </Text>
+          </View>
+        </Button>
+      ))}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Tasks</Text>
         <Button

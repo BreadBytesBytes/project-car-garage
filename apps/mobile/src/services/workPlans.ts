@@ -1,0 +1,214 @@
+import {
+  evaluateWorkPlanReadiness,
+  serviceFailure,
+  serviceSuccess,
+  type CreateWorkPlanInput,
+  type ServiceResult,
+  type UtcTimestamp,
+  type Uuid,
+  type WorkPlan,
+  type WorkPlanChecklistItem,
+  type WorkPlanDetail,
+  type WorkPlanService,
+  type WorkPlanStatus,
+  type WorkPlanTimeBucket,
+} from '@project-car-garage/domain';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { mapTask } from './tasks.ts';
+
+type WorkPlanRow = {
+  id: string;
+  vehicle_id: string;
+  title: string;
+  status: WorkPlanStatus;
+  planned_date: string | null;
+  available_time_bucket: WorkPlanTimeBucket | null;
+  created_at: string;
+  updated_at: string;
+};
+type ChecklistRow = {
+  id: string;
+  work_plan_id: string;
+  body: string;
+  sequence: number;
+  completed_at: string | null;
+  created_at: string;
+};
+type DetailRow = {
+  plan: WorkPlanRow;
+  tasks: { task: Parameters<typeof mapTask>[0]; sequence: number }[];
+  checklist: ChecklistRow[];
+};
+
+function mapPlan(row: WorkPlanRow): WorkPlan {
+  return {
+    id: row.id as Uuid,
+    vehicleId: row.vehicle_id as Uuid,
+    title: row.title,
+    status: row.status,
+    plannedDate: row.planned_date,
+    availableTimeBucket: row.available_time_bucket,
+    createdAt: row.created_at as UtcTimestamp,
+    updatedAt: row.updated_at as UtcTimestamp,
+  };
+}
+
+function mapChecklist(row: ChecklistRow): WorkPlanChecklistItem {
+  return {
+    id: row.id as Uuid,
+    workPlanId: row.work_plan_id as Uuid,
+    body: row.body,
+    sequence: row.sequence,
+    completedAt: row.completed_at as UtcTimestamp | null,
+    createdAt: row.created_at as UtcTimestamp,
+  };
+}
+
+function mapDetail(row: DetailRow): WorkPlanDetail {
+  const tasks = row.tasks.map((item) => ({
+    task: mapTask(item.task),
+    sequence: item.sequence,
+  }));
+  return {
+    plan: mapPlan(row.plan),
+    tasks,
+    checklist: row.checklist.map(mapChecklist),
+    readiness: evaluateWorkPlanReadiness(tasks),
+  };
+}
+
+function failure(error: { code?: string } | null): ServiceResult<never> {
+  if (error?.code === '42501')
+    return serviceFailure('FORBIDDEN', 'You cannot access this Work Plan.');
+  if (error?.code === 'P0002')
+    return serviceFailure('NOT_FOUND', 'Work Plan or Task not found.');
+  if (error?.code?.startsWith('22') || error?.code?.startsWith('23')) {
+    return serviceFailure(
+      'VALIDATION',
+      'Check the Work Plan Tasks and their dependency order.',
+    );
+  }
+  return serviceFailure('UNEXPECTED', 'The Work Plan operation failed.');
+}
+
+export class SupabaseWorkPlanService implements WorkPlanService {
+  private readonly client: SupabaseClient;
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
+
+  async createPlan(input: CreateWorkPlanInput) {
+    const title = input.title.trim();
+    if (!title || title.length > 200) {
+      return serviceFailure('VALIDATION', 'Enter a Work Plan title.', 'title');
+    }
+    if (
+      input.taskIds.length < 1 ||
+      input.taskIds.length > 50 ||
+      new Set(input.taskIds).size !== input.taskIds.length
+    ) {
+      return serviceFailure(
+        'VALIDATION',
+        'Choose one or more unique Tasks.',
+        'taskIds',
+      );
+    }
+    const { data, error } = await this.client.rpc('create_work_plan', {
+      requested_vehicle_id: input.vehicleId,
+      plan_title: title,
+      requested_task_ids: [...input.taskIds],
+      plan_date: input.plannedDate || null,
+      plan_time_bucket: input.availableTimeBucket ?? null,
+    });
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapPlan(data as WorkPlanRow));
+  }
+
+  async listPlans(vehicleId?: Uuid, includeCompleted = false) {
+    const { data, error } = await this.client.rpc('get_work_plans', {
+      requested_vehicle_id: vehicleId ?? null,
+      include_completed: includeCompleted,
+    });
+    return error
+      ? failure(error)
+      : serviceSuccess((data as WorkPlanRow[]).map(mapPlan));
+  }
+
+  async getPlanDetail(workPlanId: Uuid) {
+    return this.detailResult('get_work_plan_detail', {
+      requested_work_plan_id: workPlanId,
+    });
+  }
+
+  async setStatus(workPlanId: Uuid, status: 'draft' | 'planned') {
+    const { data, error } = await this.client.rpc('set_work_plan_status', {
+      requested_work_plan_id: workPlanId,
+      requested_status: status,
+    });
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapPlan(data as WorkPlanRow));
+  }
+
+  async addTask(workPlanId: Uuid, taskId: Uuid) {
+    return this.detailResult('add_work_plan_task', {
+      requested_work_plan_id: workPlanId,
+      requested_task_id: taskId,
+    });
+  }
+
+  async removeTask(workPlanId: Uuid, taskId: Uuid) {
+    return this.detailResult('remove_work_plan_task', {
+      requested_work_plan_id: workPlanId,
+      requested_task_id: taskId,
+    });
+  }
+
+  async setTaskOrder(workPlanId: Uuid, orderedTaskIds: readonly Uuid[]) {
+    return this.detailResult('set_work_plan_task_order', {
+      requested_work_plan_id: workPlanId,
+      ordered_task_ids: [...orderedTaskIds],
+    });
+  }
+
+  async addChecklistItem(workPlanId: Uuid, body: string) {
+    const value = body.trim();
+    if (!value || value.length > 500) {
+      return serviceFailure('VALIDATION', 'Enter a checklist step.', 'body');
+    }
+    const { data, error } = await this.client.rpc(
+      'add_work_plan_checklist_item',
+      { requested_work_plan_id: workPlanId, item_body: value },
+    );
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapChecklist(data as ChecklistRow));
+  }
+
+  async toggleChecklistItem(
+    workPlanId: Uuid,
+    itemId: Uuid,
+    completed: boolean,
+  ) {
+    const { data, error } = await this.client.rpc(
+      'toggle_work_plan_checklist_item',
+      {
+        requested_work_plan_id: workPlanId,
+        requested_item_id: itemId,
+        completed,
+      },
+    );
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapChecklist(data as ChecklistRow));
+  }
+
+  private async detailResult(name: string, input: Record<string, unknown>) {
+    const { data, error } = await this.client.rpc(name, input);
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapDetail(data as DetailRow));
+  }
+}

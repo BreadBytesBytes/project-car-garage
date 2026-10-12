@@ -4,6 +4,7 @@ import type {
   TaskReadiness,
   TaskReadinessInput,
 } from './task';
+import type { WorkPlanReadiness, WorkPlanTask } from './workPlan';
 
 declare const uuidBrand: unique symbol;
 declare const utcTimestampBrand: unique symbol;
@@ -184,9 +185,20 @@ export function evaluateTaskReadiness(
   return { status: reasons.length === 0 ? 'ready' : 'blocked', reasons };
 }
 
+export function evaluateWorkPlanReadiness(
+  tasks: readonly WorkPlanTask[],
+): WorkPlanReadiness {
+  const reasons = tasks
+    .filter(({ task }) => task.status === 'blocked')
+    .map(({ task }) => `${task.title} is Blocked.`);
+  if (tasks.length === 0) reasons.push('Add at least one Task.');
+  return { status: reasons.length === 0 ? 'ready' : 'blocked', reasons };
+}
+
 export type * from './vehicle';
 export type * from './maintenance';
 export type * from './inbox';
 export type * from './attachment';
 export type * from './issue';
 export type * from './task';
+export type * from './workPlan';

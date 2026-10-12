@@ -284,7 +284,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-09 — Work Plan model and planner basics
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-07
 - **FR/AC:** FR-PLAN-001..006
 - **Work:** create from Task/manual/Vehicle; sequence Tasks; optional date/time bucket; readiness; checklist steps distinct from Tasks.

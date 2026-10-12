@@ -10,7 +10,7 @@ import type {
 } from '@project-car-garage/domain';
 import { evaluateTaskReadiness } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -57,6 +57,7 @@ const relationTypes: readonly TaskRelationType[] = [
 
 export default function TaskDetailScreen() {
   const { taskId } = useLocalSearchParams<{ taskId: string }>();
+  const router = useRouter();
   const [blockerDetails, setBlockerDetails] = useState('');
   const [blockerTaskId, setBlockerTaskId] = useState('');
   const [blockerType, setBlockerType] =
@@ -477,6 +478,19 @@ export default function TaskDetailScreen() {
           added.
         </Text>
       </Section>
+
+      <Button
+        accessibilityLabel="Plan this Task"
+        onPress={() =>
+          router.push({
+            pathname: '/work-plans/new',
+            params: { taskId: task.id, vehicleId: task.vehicleId },
+          })
+        }
+        style={styles.primaryButton}
+      >
+        <ButtonText style={styles.primaryText}>Plan this Task</ButtonText>
+      </Button>
     </ScrollView>
   );
 }

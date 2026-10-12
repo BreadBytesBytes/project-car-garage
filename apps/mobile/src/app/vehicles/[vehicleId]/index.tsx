@@ -33,7 +33,6 @@ export default function VehicleOverviewScreen() {
     'archive' | 'delete' | null
   >(null);
   const [mileage, setMileage] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
@@ -257,18 +256,18 @@ export default function VehicleOverviewScreen() {
 
       <Button
         accessibilityLabel="Plan My Next Work Session"
-        onPress={() => setNotice('Work-session planning arrives in Phase 2.')}
+        onPress={() =>
+          router.push({
+            pathname: '/work-plans/new',
+            params: { vehicleId },
+          })
+        }
         style={styles.planButton}
       >
         <ButtonText style={styles.planText}>
           Plan My Next Work Session
         </ButtonText>
       </Button>
-      {notice ? (
-        <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {notice}
-        </Text>
-      ) : null}
 
       <View style={styles.mileageForm}>
         <Text style={styles.label}>Current mileage</Text>
@@ -448,11 +447,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: tokens.spacing.md,
     width: '100%',
-  },
-  notice: {
-    color: tokens.colors.muted,
-    fontSize: 15,
-    textAlign: 'center',
   },
   planButton: {
     alignItems: 'center',
