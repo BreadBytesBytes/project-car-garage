@@ -1,0 +1,101 @@
+import {
+  rankRelatedWork,
+  type RecommendationFeedbackAction,
+  type RecommendationService,
+  type RelatedWorkCandidate,
+} from '@project-car-garage/recommendation-engine';
+import {
+  serviceFailure,
+  serviceSuccess,
+  type ServiceResult,
+  type Uuid,
+} from '@project-car-garage/domain';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { mapTask } from './tasks.ts';
+import { mapWorkPlanDetail, type WorkPlanDetailRow } from './workPlans.ts';
+
+type CandidateRow = {
+  recommendation_id: string;
+  candidate_task: Parameters<typeof mapTask>[0];
+  same_access_area: boolean;
+  maintenance_due: boolean;
+  owned_related_part: boolean;
+  known_task_relation: boolean;
+  high_severity_issue: boolean;
+  upcoming_event: boolean;
+  feedback_action: RecommendationFeedbackAction | null;
+};
+
+function failure(error: { code?: string } | null): ServiceResult<never> {
+  if (error?.code === '42501')
+    return serviceFailure(
+      'FORBIDDEN',
+      'You cannot access this recommendation.',
+    );
+  if (error?.code === 'P0002')
+    return serviceFailure('NOT_FOUND', 'Recommendation not found.');
+  if (error?.code?.startsWith('22') || error?.code?.startsWith('23'))
+    return serviceFailure(
+      'VALIDATION',
+      'The recommendation is no longer applicable.',
+    );
+  return serviceFailure(
+    'UNEXPECTED',
+    'Recommendations are temporarily unavailable.',
+  );
+}
+
+function mapCandidate(row: CandidateRow): RelatedWorkCandidate {
+  return {
+    id: row.recommendation_id as Uuid,
+    task: mapTask(row.candidate_task),
+    sameAccessArea: row.same_access_area,
+    maintenanceDue: row.maintenance_due,
+    ownedRelatedPart: row.owned_related_part,
+    knownTaskRelation: row.known_task_relation,
+    highSeverityIssue: row.high_severity_issue,
+    upcomingEvent: row.upcoming_event,
+    feedbackAction: row.feedback_action,
+  };
+}
+
+export class SupabaseRecommendationService implements RecommendationService {
+  private readonly client: SupabaseClient;
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
+
+  async suggestRelatedWork(workPlanId: Uuid) {
+    const { data, error } = await this.client.rpc(
+      'get_work_plan_recommendation_candidates',
+      { requested_work_plan_id: workPlanId },
+    );
+    return error
+      ? failure(error)
+      : serviceSuccess(
+          rankRelatedWork((data as CandidateRow[]).map(mapCandidate)),
+        );
+  }
+
+  async recordFeedback(
+    recommendationId: Uuid,
+    action: 'rejected' | 'deferred',
+  ) {
+    const { error } = await this.client.rpc('record_recommendation_feedback', {
+      requested_recommendation_id: recommendationId,
+      feedback_action: action,
+    });
+    return error ? failure(error) : serviceSuccess(undefined);
+  }
+
+  async acceptRecommendation(recommendationId: Uuid) {
+    const { data, error } = await this.client.rpc(
+      'accept_work_plan_recommendation',
+      { requested_recommendation_id: recommendationId },
+    );
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapWorkPlanDetail(data as WorkPlanDetailRow));
+  }
+}

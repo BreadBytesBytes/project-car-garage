@@ -4,6 +4,7 @@ import type {
   Uuid,
   WorkPlanDetail,
 } from '@project-car-garage/domain';
+import type { RelatedWorkRecommendation } from '@project-car-garage/recommendation-engine';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -17,16 +18,25 @@ import {
 } from 'react-native';
 
 import { supabase } from '../../lib/supabase';
+import { useFeatureFlags } from '../../features/FeatureFlagProvider';
+import { SupabaseRecommendationService } from '../../services/recommendations';
 import { SupabaseTaskService } from '../../services/tasks';
 import { SupabaseWorkPlanService } from '../../services/workPlans';
 
 export default function WorkPlanDetailScreen() {
   const { workPlanId } = useLocalSearchParams<{ workPlanId: string }>();
+  const { flags } = useFeatureFlags();
   const [checklistBody, setChecklistBody] = useState('');
   const [detail, setDetail] = useState<WorkPlanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recommendationError, setRecommendationError] = useState<string | null>(
+    null,
+  );
+  const [recommendations, setRecommendations] = useState<
+    readonly RelatedWorkRecommendation[]
+  >([]);
   const [vehicleTasks, setVehicleTasks] = useState<readonly Task[]>([]);
   const [working, setWorking] = useState(false);
 
@@ -37,6 +47,7 @@ export default function WorkPlanDetailScreen() {
       return;
     }
     setError(null);
+    setRecommendationError(null);
     setLoading(true);
     try {
       const planResult = await new SupabaseWorkPlanService(
@@ -46,16 +57,27 @@ export default function WorkPlanDetailScreen() {
         setError(planResult.error.message);
         return;
       }
-      const taskResult = await new SupabaseTaskService(supabase).listTasks(
-        planResult.data.plan.vehicleId,
-        true,
-      );
+      const [taskResult, recommendationResult] = await Promise.all([
+        new SupabaseTaskService(supabase).listTasks(
+          planResult.data.plan.vehicleId,
+          true,
+        ),
+        new SupabaseRecommendationService(supabase).suggestRelatedWork(
+          workPlanId as Uuid,
+        ),
+      ]);
       if (!taskResult.ok) {
         setError(taskResult.error.message);
         return;
       }
       setDetail(planResult.data);
       setVehicleTasks(taskResult.data);
+      if (recommendationResult.ok) {
+        setRecommendations(recommendationResult.data);
+      } else {
+        setRecommendations([]);
+        setRecommendationError(recommendationResult.error.message);
+      }
     } catch {
       setError('Unable to load the Work Plan. Try again.');
     } finally {
@@ -115,6 +137,31 @@ export default function WorkPlanDetailScreen() {
       'Checklist step added.',
     );
     if (added) setChecklistBody('');
+  }
+
+  async function performRecommendation(
+    action: (
+      service: SupabaseRecommendationService,
+    ) => Promise<ServiceResult<unknown>>,
+    message: string,
+  ) {
+    if (!supabase) return;
+    setRecommendationError(null);
+    setNotice(null);
+    setWorking(true);
+    try {
+      const result = await action(new SupabaseRecommendationService(supabase));
+      if (!result.ok) {
+        setRecommendationError(result.error.message);
+        return;
+      }
+      setNotice(message);
+      await load();
+    } catch {
+      setRecommendationError('Unable to update the recommendation. Try again.');
+    } finally {
+      setWorking(false);
+    }
   }
 
   if (loading && !detail) {
@@ -249,6 +296,76 @@ export default function WorkPlanDetailScreen() {
             </View>
           </>
         ) : null}
+      </Section>
+
+      <Section title="Related work suggestions">
+        <Text style={styles.body}>
+          Deterministic suggestions from confirmed garage relationships. Nothing
+          is added without your action.
+        </Text>
+        {recommendationError ? (
+          <Text style={styles.error}>{recommendationError}</Text>
+        ) : null}
+        {!recommendationError && recommendations.length === 0 ? (
+          <Text style={styles.meta}>
+            No related work suggestions right now.
+          </Text>
+        ) : null}
+        {recommendations.map((recommendation) => (
+          <View key={recommendation.id} style={styles.listItem}>
+            <Text style={styles.itemTitle}>{recommendation.task.title}</Text>
+            {recommendation.reasons.map((reason) => (
+              <Text key={reason} style={styles.body}>
+                - {reason}
+              </Text>
+            ))}
+            {flags.debugScoring ? (
+              <Text style={styles.meta}>
+                Debug score: {recommendation.score}
+              </Text>
+            ) : null}
+            {recommendation.feedbackAction === 'deferred' ? (
+              <Text style={styles.meta}>Deferred</Text>
+            ) : null}
+            <View style={styles.options}>
+              <SmallButton
+                disabled={working}
+                label="Add to plan"
+                onPress={() =>
+                  void performRecommendation(
+                    (service) =>
+                      service.acceptRecommendation(recommendation.id),
+                    'Recommended Task added to the Work Plan.',
+                  )
+                }
+              />
+              {recommendation.feedbackAction !== 'deferred' ? (
+                <SmallButton
+                  disabled={working}
+                  label="Later"
+                  onPress={() =>
+                    void performRecommendation(
+                      (service) =>
+                        service.recordFeedback(recommendation.id, 'deferred'),
+                      'Recommendation deferred.',
+                    )
+                  }
+                />
+              ) : null}
+              <SmallButton
+                disabled={working}
+                label="Not relevant"
+                onPress={() =>
+                  void performRecommendation(
+                    (service) =>
+                      service.recordFeedback(recommendation.id, 'rejected'),
+                    'Recommendation hidden for this Work Plan.',
+                  )
+                }
+              />
+            </View>
+          </View>
+        ))}
       </Section>
 
       <Section title="Session checklist">

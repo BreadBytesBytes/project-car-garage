@@ -292,7 +292,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-10 — Deterministic recommendation engine v1
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-07, P2-09
 - **FR/AC:** FR-PLAN-003; Section 9; AC-003 foundation
 - **Work:** configurable scoring for same access area, due maintenance placeholder, owned related Part placeholder, task relation, severity, event relevance; feedback table; top-three cap; reason strings.

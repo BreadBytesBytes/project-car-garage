@@ -35,7 +35,7 @@ type ChecklistRow = {
   completed_at: string | null;
   created_at: string;
 };
-type DetailRow = {
+export type WorkPlanDetailRow = {
   plan: WorkPlanRow;
   tasks: { task: Parameters<typeof mapTask>[0]; sequence: number }[];
   checklist: ChecklistRow[];
@@ -65,7 +65,7 @@ function mapChecklist(row: ChecklistRow): WorkPlanChecklistItem {
   };
 }
 
-function mapDetail(row: DetailRow): WorkPlanDetail {
+export function mapWorkPlanDetail(row: WorkPlanDetailRow): WorkPlanDetail {
   const tasks = row.tasks.map((item) => ({
     task: mapTask(item.task),
     sequence: item.sequence,
@@ -209,6 +209,6 @@ export class SupabaseWorkPlanService implements WorkPlanService {
     const { data, error } = await this.client.rpc(name, input);
     return error || !data
       ? failure(error)
-      : serviceSuccess(mapDetail(data as DetailRow));
+      : serviceSuccess(mapWorkPlanDetail(data as WorkPlanDetailRow));
   }
 }
