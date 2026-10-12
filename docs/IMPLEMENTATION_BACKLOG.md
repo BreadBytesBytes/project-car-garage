@@ -308,12 +308,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-12 — Phase 2 acceptance/review
 
-- **Status:** IN PROGRESS
+- **Status:** DONE
 - **Depends on:** P2-01..11
 - **Work:** execute AC-002 and partial AC-003/004/010; garage-session physical-device test; offline capture test.
 - **Automated evidence (2026-10-12):** 83 app checks and 330 linked pgTAP checks pass; web export succeeds; the linked database has no pending migrations. Deterministic recommendation/readiness and no-AI media checks pass.
 - **Manual evidence (2026-10-12):** AC-002 passes on web: the exact required text saves offline, syncs after reconnect, converts to an Issue, and remains preserved as the source capture.
-- **Manual gate:** run a physical-device Work Mode session with note/photo/voice capture and partial or blocked completion.
+- **Physical-device evidence (2026-10-12):** Work Mode passes on iPhone with checklist interaction, note/photo/voice capture and playback, Found Something context, and partial completion that keeps unfinished work open.
 - **Scoped deferrals:** full AC-003/004 awaits Parts integration in P3-04; AC-010 transcription awaits P6-03. Phase 2 covers their deterministic readiness/recommendation and no-AI recording foundations only.
 
 ---
