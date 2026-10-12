@@ -14,6 +14,7 @@ type AttachmentRow = {
   id: string;
   owner_id: string;
   inbox_item_id: string;
+  issue_id?: string | null;
   vehicle_id: string | null;
   attachment_type: Attachment['type'];
   storage_path: string;
@@ -27,6 +28,7 @@ function mapAttachment(row: AttachmentRow): Attachment {
     id: row.id as Uuid,
     ownerId: row.owner_id as Uuid,
     inboxItemId: row.inbox_item_id as Uuid,
+    issueId: (row.issue_id ?? null) as Uuid | null,
     vehicleId: row.vehicle_id as Uuid | null,
     type: row.attachment_type,
     storagePath: row.storage_path,

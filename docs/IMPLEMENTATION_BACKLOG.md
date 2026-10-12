@@ -260,7 +260,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-06 — Issue model and flows
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-05
 - **FR/AC:** FR-WORK-001..004; FR-HIST-007
 - **Work:** Issue statuses; monitoring; notes/attachments; create Task from Issue; resolve/dismiss; no automatic diagnosis.

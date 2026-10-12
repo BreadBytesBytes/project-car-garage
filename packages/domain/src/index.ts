@@ -152,3 +152,5 @@ export type * from './vehicle';
 export type * from './maintenance';
 export type * from './inbox';
 export type * from './attachment';
+export type * from './issue';
+export type * from './task';

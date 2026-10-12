@@ -6,6 +6,7 @@ export type Attachment = Readonly<{
   id: Uuid;
   ownerId: Uuid;
   inboxItemId: Uuid;
+  issueId: Uuid | null;
   vehicleId: Uuid | null;
   type: AttachmentType;
   storagePath: string;

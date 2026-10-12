@@ -4,7 +4,7 @@ import type {
   Uuid,
 } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -41,6 +41,7 @@ type PendingAction = Readonly<{
 }>;
 
 export default function GarageInboxScreen() {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<readonly InboxItem[]>([]);
   const [localAttachments, setLocalAttachments] = useState<
@@ -175,7 +176,19 @@ export default function GarageInboxScreen() {
             key={item.id}
             localAttachments={localAttachments[item.id] ?? []}
             onOpenUrl={openUrl}
-            onSelectAction={setPendingAction}
+            onSelectAction={(action) => {
+              if (action?.destination === 'issue') {
+                router.push({
+                  pathname: '/issues/new',
+                  params: {
+                    inboxItemId: item.id,
+                    ...(item.vehicleId ? { vehicleId: item.vehicleId } : {}),
+                  },
+                });
+                return;
+              }
+              setPendingAction(action);
+            }}
             pendingAction={
               pendingAction?.itemId === item.id ? pendingAction : null
             }

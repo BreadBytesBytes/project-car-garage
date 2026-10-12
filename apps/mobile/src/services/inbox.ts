@@ -38,7 +38,7 @@ const destinationTypes: readonly InboxDestinationType[] = [
   'note',
 ];
 
-function mapInboxItem(row: InboxRow): InboxItem {
+export function mapInboxItem(row: InboxRow): InboxItem {
   return {
     id: row.id as Uuid,
     garageId: row.garage_id as Uuid,

@@ -54,6 +54,14 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Garage Inbox' }}
         />
         <Stack.Screen
+          name="issues/new"
+          options={{ headerShown: true, title: 'Record Issue' }}
+        />
+        <Stack.Screen
+          name="issues/[issueId]"
+          options={{ headerShown: true, title: 'Issue' }}
+        />
+        <Stack.Screen
           name="developer"
           options={{ headerShown: true, title: 'Developer' }}
         />
