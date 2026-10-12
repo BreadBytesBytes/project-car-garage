@@ -8,6 +8,7 @@ import type {
   TaskStatus,
   Uuid,
 } from '@project-car-garage/domain';
+import { evaluateTaskReadiness } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -183,6 +184,16 @@ export default function TaskDetailScreen() {
   const activeBlockers = detail.blockers.filter(
     (blocker) => !blocker.resolvedAt,
   );
+  const readiness = evaluateTaskReadiness({
+    activeBlockers,
+    dependencies: detail.blockingTasks ?? [],
+    requiredParts: detail.partRequirements
+      .filter((requirement) => requirement.type === 'required')
+      .map((_, index) => ({
+        name: `Required Part ${index + 1}`,
+        state: 'unknown',
+      })),
+  });
 
   return (
     <ScrollView
@@ -212,15 +223,40 @@ export default function TaskDetailScreen() {
         </Text>
       ) : null}
 
+      <Section title="Readiness">
+        <Text style={styles.itemTitle}>{label(readiness.status)}</Text>
+        {readiness.reasons.length === 0 ? (
+          <Text style={styles.body}>No known readiness blockers remain.</Text>
+        ) : (
+          readiness.reasons.map((reason) => (
+            <Text key={reason} style={styles.body}>
+              - {reason}
+            </Text>
+          ))
+        )}
+        {detail.partRequirements.some(
+          (requirement) => requirement.type === 'required',
+        ) ? (
+          <Text style={styles.meta}>
+            Required Part availability will use confirmed Part states when the
+            Parts catalog is added.
+          </Text>
+        ) : null}
+      </Section>
+
       <Section title="Status">
         <Text style={styles.body}>
-          Active blockers must be resolved before choosing a non-blocked status.
+          Known readiness blockers must clear before choosing a non-blocked
+          status.
         </Text>
         <View style={styles.options}>
           {statuses.map((status) => (
             <Choice
               disabled={
-                working || (activeBlockers.length > 0 && status !== 'blocked')
+                working ||
+                (readiness.status === 'blocked' &&
+                  status !== 'blocked' &&
+                  status !== 'canceled')
               }
               key={status}
               label={label(status)}

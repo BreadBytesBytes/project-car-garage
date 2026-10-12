@@ -31,6 +31,8 @@ test('Task flows use the required priority, blocker and relation vocabulary', as
   assert.match(detail, /unexpected_issue/);
   assert.match(detail, /same_access_area/);
   assert.match(detail, /resolveBlocker/);
+  assert.match(detail, /evaluateTaskReadiness/);
+  assert.match(detail, /No known readiness blockers remain/);
   assert.match(detail, /task\.eventId/);
   assert.match(detail, /setEventBlocker/);
 });

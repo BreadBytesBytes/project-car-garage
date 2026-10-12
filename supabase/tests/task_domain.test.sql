@@ -73,7 +73,7 @@ select extensions.lives_ok($$select public.resolve_task_blocker(
 )$$, 'the blocker is explicitly resolved');
 select extensions.is(
   (select status from public.tasks where title = 'Replace front brake pads'),
-  'backlog'::text, 'resolving the final blocker returns the Task to Backlog'
+  'ready'::text, 'resolving the final blocker makes the Task Ready'
 );
 
 select extensions.lives_ok($$select public.add_task_blocker(

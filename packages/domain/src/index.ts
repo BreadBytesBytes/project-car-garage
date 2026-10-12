@@ -1,4 +1,9 @@
 import type { Vehicle } from './vehicle';
+import type {
+  TaskBlockerType,
+  TaskReadiness,
+  TaskReadinessInput,
+} from './task';
 
 declare const uuidBrand: unique symbol;
 declare const utcTimestampBrand: unique symbol;
@@ -146,6 +151,37 @@ export function sortGarageVehicleSummaries(
       left.vehicle.id.localeCompare(right.vehicle.id)
     );
   });
+}
+
+const blockerLabels: Readonly<Record<TaskBlockerType, string>> = {
+  waiting_for_part: 'Waiting for a Part.',
+  tool: 'Waiting for a tool.',
+  research: 'Research is still needed.',
+  task: 'Waiting for another Task.',
+  unexpected_issue: 'An unexpected Issue is blocking the Task.',
+  time: 'Waiting for available time.',
+  other: 'A recorded blocker is still active.',
+};
+
+export function evaluateTaskReadiness(
+  input: TaskReadinessInput,
+): TaskReadiness {
+  const reasons = input.activeBlockers.map(
+    (blocker) => blocker.details?.trim() || blockerLabels[blocker.type],
+  );
+  for (const dependency of input.dependencies) {
+    if (dependency.status !== 'completed') {
+      reasons.push(`Waiting for Task: ${dependency.title}.`);
+    }
+  }
+  for (const part of input.requiredParts) {
+    if (part.state !== 'owned' && part.state !== 'installed') {
+      reasons.push(
+        `Required Part not ready: ${part.name} (${part.state.replaceAll('_', ' ')}).`,
+      );
+    }
+  }
+  return { status: reasons.length === 0 ? 'ready' : 'blocked', reasons };
 }
 
 export type * from './vehicle';

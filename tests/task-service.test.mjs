@@ -117,6 +117,7 @@ test('TaskService maps full detail and requires explicit Event blocker confirmat
             relations: [],
             part_requirements: [],
             related_tasks: [],
+            blocking_tasks: [],
           },
           error: null,
         };
@@ -131,6 +132,7 @@ test('TaskService maps full detail and requires explicit Event blocker confirmat
   const confirmed = await service.setEventBlocker(taskRow.id, true);
   assert.equal(detail.ok, true);
   assert.equal(detail.data.task.estimatedDurationBucket, '1_to_2_hours');
+  assert.deepEqual(detail.data.blockingTasks, []);
   assert.equal(confirmed.ok, true);
   assert.equal(confirmed.data.eventBlockerConfirmed, true);
 });

@@ -33,6 +33,17 @@ export type TaskBlockerType =
 export type TaskRelationType =
   'blocks' | 'related' | 'same_access_area' | 'recommended_with';
 export type TaskPartRequirementType = 'required' | 'optional';
+export type TaskReadinessPartState =
+  | 'unknown'
+  | 'wanted'
+  | 'researching'
+  | 'ordered'
+  | 'owned'
+  | 'installed'
+  | 'removed'
+  | 'sold'
+  | 'returned'
+  | 'canceled';
 
 export type Task = Readonly<
   EntityTimestamps & {
@@ -105,6 +116,21 @@ export type TaskDetail = Readonly<{
   relations: readonly TaskRelation[];
   partRequirements: readonly TaskPartRequirement[];
   relatedTasks: readonly Task[];
+  blockingTasks: readonly Task[];
+}>;
+
+export type TaskReadinessInput = Readonly<{
+  activeBlockers: readonly Pick<TaskBlocker, 'type' | 'details'>[];
+  dependencies: readonly Pick<Task, 'title' | 'status'>[];
+  requiredParts: readonly Readonly<{
+    name: string;
+    state: TaskReadinessPartState;
+  }>[];
+}>;
+
+export type TaskReadiness = Readonly<{
+  status: 'ready' | 'blocked';
+  reasons: readonly string[];
 }>;
 
 export interface TaskService {

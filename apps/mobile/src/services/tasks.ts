@@ -66,6 +66,7 @@ type DetailRow = {
   relations: RelationRow[];
   part_requirements: PartRequirementRow[];
   related_tasks: TaskRow[];
+  blocking_tasks?: TaskRow[];
 };
 
 const statuses: readonly TaskStatus[] = [
@@ -215,6 +216,7 @@ export class SupabaseTaskService implements TaskService {
       relations: row.relations.map(mapRelation),
       partRequirements: row.part_requirements.map(mapPartRequirement),
       relatedTasks: row.related_tasks.map(mapTask),
+      blockingTasks: (row.blocking_tasks ?? []).map(mapTask),
     };
     return serviceSuccess(detail);
   }

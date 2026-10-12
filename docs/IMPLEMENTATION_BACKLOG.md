@@ -276,7 +276,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-08 — Deterministic Task readiness engine
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-07
 - **FR/AC:** FR-WORK-006; ADR-014
 - **Work:** infer Ready/Blocked from known dependencies and required Part states; no AI.
