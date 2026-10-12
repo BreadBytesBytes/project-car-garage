@@ -97,6 +97,7 @@ These capabilities were intentionally preserved during product discovery but are
 - Source-change/freshness monitoring.
 - Recall/TSB monitoring.
 - Cross-language automotive knowledge ingestion.
+- Opt-in, context-aware YouTube tutorial discovery while evaluating an Issue or planning/starting a Task. Search using the confirmed Vehicle make/model/current configuration plus the recorded observation or chosen work; show candidate videos with applicability and source-quality cues, let the user save useful videos as private references, and never treat a video as a diagnosis or authoritative safety specification.
 - YouTube transcript ingestion and chapter extraction.
 - Forum-thread summarization.
 - “What changed since I last researched this?”
