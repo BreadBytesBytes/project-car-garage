@@ -1,6 +1,8 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
+set local role postgres;
+grant usage on schema extensions to postgres, anon, authenticated;
 set local search_path = public, extensions, pg_catalog;
 
 select plan(14);

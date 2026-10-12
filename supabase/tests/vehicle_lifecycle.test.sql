@@ -1,6 +1,8 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
+set local role postgres;
+grant usage on schema extensions to postgres, anon, authenticated;
 set local search_path = public, extensions, pg_catalog;
 
 select plan(11);
@@ -97,14 +99,15 @@ select lives_ok(
   'the owner permanently deletes through the controlled operation'
 );
 
-reset role;
+set local role postgres;
 select is(
   (select count(*) from public.vehicles where nickname = 'Lifecycle S13'),
   0::bigint,
   'permanent deletion removes the vehicle'
 );
 select is(
-  (select count(*) from public.vehicle_mileage_history),
+  (select count(*) from public.vehicle_mileage_history
+    where vehicle_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
   0::bigint,
   'permanent deletion cascades to vehicle history'
 );
