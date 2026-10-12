@@ -268,7 +268,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-07 — Task model, blockers, priorities, relations
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-06
 - **FR/AC:** FR-WORK-005..011
 - **Work:** states/priorities; blockers; task relations; required/optional part relationship placeholder; tools/supplies list; duration bucket.

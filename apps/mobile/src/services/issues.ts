@@ -63,9 +63,11 @@ type TaskRow = {
   status: Task['status'];
   priority: Task['priority'];
   component_area: string | null;
-  estimated_duration_bucket: string | null;
+  estimated_duration_bucket: Task['estimatedDurationBucket'];
   target_date: string | null;
   event_id: string | null;
+  event_blocker_confirmed?: boolean;
+  tools_supplies?: string[];
   created_at: string;
   updated_at: string;
   completed_at: string | null;
@@ -143,6 +145,8 @@ function mapTask(row: TaskRow): Task {
     estimatedDurationBucket: row.estimated_duration_bucket,
     targetDate: row.target_date,
     eventId: row.event_id as Uuid | null,
+    eventBlockerConfirmed: row.event_blocker_confirmed ?? false,
+    toolsSupplies: row.tools_supplies ?? [],
     createdAt: row.created_at as UtcTimestamp,
     updatedAt: row.updated_at as UtcTimestamp,
     completedAt: row.completed_at as UtcTimestamp | null,

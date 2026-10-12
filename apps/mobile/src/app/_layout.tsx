@@ -62,6 +62,14 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Issue' }}
         />
         <Stack.Screen
+          name="tasks/new"
+          options={{ headerShown: true, title: 'Create Task' }}
+        />
+        <Stack.Screen
+          name="tasks/[taskId]"
+          options={{ headerShown: true, title: 'Task' }}
+        />
+        <Stack.Screen
           name="developer"
           options={{ headerShown: true, title: 'Developer' }}
         />

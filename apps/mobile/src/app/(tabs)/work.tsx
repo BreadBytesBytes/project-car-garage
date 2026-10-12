@@ -1,4 +1,4 @@
-import type { Issue } from '@project-car-garage/domain';
+import type { Issue, Task } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -12,12 +12,14 @@ import {
 
 import { supabase } from '../../lib/supabase';
 import { SupabaseIssueService } from '../../services/issues';
+import { SupabaseTaskService } from '../../services/tasks';
 
 export default function WorkScreen() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<readonly Issue[]>([]);
   const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<readonly Task[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -29,15 +31,21 @@ export default function WorkScreen() {
       let active = true;
       setLoading(true);
       setError(null);
-      void new SupabaseIssueService(supabase)
-        .listIssues()
-        .then((result) => {
+      void Promise.all([
+        new SupabaseIssueService(supabase).listIssues(),
+        new SupabaseTaskService(supabase).listTasks(),
+      ])
+        .then(([issueResult, taskResult]) => {
           if (!active) return;
-          if (result.ok) setIssues(result.data);
-          else setError(result.error.message);
+          if (!issueResult.ok) setError(issueResult.error.message);
+          else if (!taskResult.ok) setError(taskResult.error.message);
+          else {
+            setIssues(issueResult.data);
+            setTasks(taskResult.data);
+          }
         })
         .catch(() => {
-          if (active) setError('Unable to load active Issues. Try again.');
+          if (active) setError('Unable to load active work. Try again.');
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -66,15 +74,49 @@ export default function WorkScreen() {
         </Button>
       </View>
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Loading Issues" size="large" />
+        <ActivityIndicator accessibilityLabel="Loading work" size="large" />
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {!loading && !error && issues.length === 0 ? (
+      {!loading && !error && issues.length === 0 && tasks.length === 0 ? (
         <EmptyState
           body="Record what you observe first. Tasks are the actions you decide to take later."
-          title="No active Issues"
+          title="No active work"
         />
       ) : null}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Tasks</Text>
+        <Button
+          accessibilityLabel="Create Task"
+          onPress={() => router.push('/tasks/new')}
+          style={styles.smallButton}
+        >
+          <ButtonText style={styles.smallButtonText}>+ Task</ButtonText>
+        </Button>
+      </View>
+      {tasks.length === 0 && !loading ? (
+        <Text style={styles.meta}>No active Tasks.</Text>
+      ) : null}
+      {tasks.map((task) => (
+        <Button
+          accessibilityLabel={`Open Task ${task.title}`}
+          key={task.id}
+          onPress={() =>
+            router.push({
+              pathname: '/tasks/[taskId]',
+              params: { taskId: task.id },
+            })
+          }
+          style={styles.card}
+        >
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle}>{task.title}</Text>
+            <Text style={styles.meta}>
+              {label(task.status)} · {label(task.priority)}
+            </Text>
+          </View>
+        </Button>
+      ))}
+      <Text style={styles.sectionTitle}>Issues</Text>
       {issues.map((issue) => (
         <Button
           accessibilityLabel={`Open Issue ${issue.title}`}
@@ -154,5 +196,19 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1, gap: 4 },
   meta: { color: tokens.colors.muted, fontSize: 13, textAlign: 'left' },
+  sectionHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: { color: tokens.colors.text, fontSize: 20, fontWeight: '700' },
+  smallButton: {
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 14,
+  },
+  smallButtonText: { color: tokens.colors.text, fontWeight: '700' },
   title: { color: tokens.colors.text, fontSize: 28, fontWeight: '700' },
 });
