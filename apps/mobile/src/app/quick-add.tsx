@@ -1,7 +1,7 @@
 import type { Uuid } from '@project-car-garage/domain';
 import { Button, ButtonText, tokens } from '@project-car-garage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -43,6 +43,14 @@ export default function QuickAddScreen() {
   const [rawText, setRawText] = useState('');
   const [savedUrl, setSavedUrl] = useState('');
   const [saving, setSaving] = useState(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -106,18 +114,25 @@ export default function QuickAddScreen() {
       }
       setRawText('');
       setSavedUrl('');
+      let savedMessage = 'Saved to Inbox.';
       if (result.data.state === 'queued') {
         await localAttachmentStore.markPendingInbox(
           attachments.map((attachment) => attachment.id),
         );
+        savedMessage = 'Saved on this device. Sync pending.';
       } else if (supabase && attachments.length > 0) {
-        await uploadPendingAttachments(
+        const uploads = await uploadPendingAttachments(
           new SupabaseAttachmentService(supabase),
           localAttachmentStore,
         );
+        if (uploads.pending > 0) {
+          savedMessage = 'Saved to Inbox. Media upload pending.';
+        }
       }
       setAttachments([]);
-      router.back();
+      setMessage(savedMessage);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (mounted.current) router.back();
     } catch {
       setError('Unable to save this capture locally. Try again.');
     } finally {
@@ -262,7 +277,16 @@ const styles = StyleSheet.create({
   },
   helper: { color: tokens.colors.muted, fontSize: 13, lineHeight: 19 },
   label: { color: tokens.colors.text, fontSize: 15, fontWeight: '600' },
-  message: { color: '#166534', fontSize: 15 },
+  message: {
+    backgroundColor: '#dcfce7',
+    borderColor: '#86efac',
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    color: '#166534',
+    fontSize: 15,
+    fontWeight: '700',
+    padding: 12,
+  },
   saveButton: {
     alignItems: 'center',
     backgroundColor: tokens.colors.accent,

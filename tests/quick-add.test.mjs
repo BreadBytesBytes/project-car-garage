@@ -19,6 +19,10 @@ test('Quick Add captures Garage text through the local-first queue', async () =>
   assert.match(screen, /saveInboxCapture/);
   assert.match(screen, /pendingInboxCaptureStore/);
   assert.match(screen, /router\.back\(\)/);
+  assert.match(screen, /Saved to Inbox\./);
+  assert.match(screen, /Saved on this device\. Sync pending\./);
+  assert.match(screen, /accessibilityLiveRegion="polite"/);
+  assert.match(screen, /setTimeout\(resolve, 1000\)/);
 });
 
 test('Vehicle Overview passes Vehicle context into Quick Add', async () => {
