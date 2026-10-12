@@ -12,9 +12,41 @@ test('Work exposes Work Plan create, list and detail routes', async () => {
 
   assert.match(layout, /name="work-plans\/new"/);
   assert.match(layout, /name="work-plans\/\[workPlanId\]"/);
+  assert.match(layout, /name="work-plans\/\[workPlanId\]\/work-mode"/);
   assert.match(work, /listPlans\(\)/);
   assert.match(work, /pathname: '\/work-plans\/\[workPlanId\]'/);
   assert.match(work, /\+ Plan/);
+});
+
+test('Work Mode keeps controls large and unfinished work open', async () => {
+  const [detail, workMode, quickAdd] = await Promise.all([
+    readFile(
+      new URL('apps/mobile/src/app/work-plans/[workPlanId].tsx', root),
+      'utf8',
+    ),
+    readFile(
+      new URL(
+        'apps/mobile/src/app/work-plans/[workPlanId]/work-mode.tsx',
+        root,
+      ),
+      'utf8',
+    ),
+    readFile(new URL('apps/mobile/src/app/quick-add.tsx', root), 'utf8'),
+  ]);
+
+  assert.match(detail, /Start Work Mode/);
+  assert.match(workMode, /startSession/);
+  assert.match(workMode, /Current Task/);
+  assert.match(workMode, /minHeight: 64/);
+  assert.match(workMode, /toggleChecklistItem/);
+  assert.match(workMode, /Add note, photo or voice/);
+  assert.match(workMode, /Found Something/);
+  assert.match(workMode, /workPlanId: detail!\.plan\.id/);
+  assert.match(workMode, /source: 'found_something'/);
+  assert.match(quickAdd, /source === 'found_something'/);
+  assert.match(workMode, /finish\('partial'\)/);
+  assert.match(workMode, /finish\('blocked'\)/);
+  assert.doesNotMatch(workMode, /setTaskStatus|completeWorkPlan/);
 });
 
 test('Work Plans can start manually, from a Vehicle or from a Task', async () => {

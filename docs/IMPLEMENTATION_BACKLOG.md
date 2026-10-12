@@ -300,7 +300,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P2-11 — Work Mode
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-09
 - **FR/AC:** FR-PLAN-007..009
 - **Work:** simplified large controls; Start; current Task/checklist; notes/photos/voice; Found Something; blocked/partial completion.

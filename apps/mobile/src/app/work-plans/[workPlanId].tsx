@@ -6,7 +6,7 @@ import type {
 } from '@project-car-garage/domain';
 import type { RelatedWorkRecommendation } from '@project-car-garage/recommendation-engine';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -208,6 +208,35 @@ export default function WorkPlanDetailScreen() {
         </Text>
       ) : null}
 
+      {plan.status !== 'completed' ? (
+        <Button
+          accessibilityLabel={
+            plan.status === 'in_progress'
+              ? 'Resume Work Mode'
+              : 'Start Work Mode'
+          }
+          onPress={() =>
+            router.push({
+              pathname: '/work-plans/[workPlanId]/work-mode',
+              params: { workPlanId: plan.id },
+            })
+          }
+          style={styles.workModeButton}
+        >
+          <ButtonText style={styles.primaryText}>
+            {plan.status === 'in_progress'
+              ? 'Resume Work Mode'
+              : 'Start Work Mode'}
+          </ButtonText>
+        </Button>
+      ) : null}
+      {plan.lastSessionOutcome ? (
+        <Text style={styles.meta}>
+          Last garage session ended {label(plan.lastSessionOutcome)}. The Work
+          Plan and unfinished Tasks remain open.
+        </Text>
+      ) : null}
+
       <Section title="Readiness">
         <Text style={styles.itemTitle}>{label(detail.readiness.status)}</Text>
         {detail.readiness.reasons.length === 0 ? (
@@ -224,25 +253,28 @@ export default function WorkPlanDetailScreen() {
       </Section>
 
       <Section title="Plan status">
-        <View style={styles.options}>
-          {(['draft', 'planned'] as const).map((status) => (
-            <Choice
-              disabled={working}
-              key={status}
-              label={label(status)}
-              onPress={() =>
-                void perform(
-                  (service) => service.setStatus(plan.id, status),
-                  `Work Plan changed to ${label(status)}.`,
-                )
-              }
-              selected={plan.status === status}
-            />
-          ))}
-        </View>
-        <Text style={styles.meta}>
-          Starting the session arrives with Work Mode.
-        </Text>
+        {plan.status === 'in_progress' ? (
+          <Text style={styles.body}>
+            This garage session is active. Resume Work Mode to end it safely.
+          </Text>
+        ) : (
+          <View style={styles.options}>
+            {(['draft', 'planned'] as const).map((status) => (
+              <Choice
+                disabled={working}
+                key={status}
+                label={label(status)}
+                onPress={() =>
+                  void perform(
+                    (service) => service.setStatus(plan.id, status),
+                    `Work Plan changed to ${label(status)}.`,
+                  )
+                }
+                selected={plan.status === status}
+              />
+            ))}
+          </View>
+        )}
       </Section>
 
       <Section title="Task sequence">
@@ -560,4 +592,11 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   title: { color: tokens.colors.text, fontSize: 27, fontWeight: '700' },
+  workModeButton: {
+    alignItems: 'center',
+    backgroundColor: tokens.colors.accent,
+    borderRadius: tokens.radius,
+    minHeight: 56,
+    padding: 16,
+  },
 });

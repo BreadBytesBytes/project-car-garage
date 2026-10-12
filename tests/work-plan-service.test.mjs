@@ -11,6 +11,9 @@ const planRow = {
   status: 'draft',
   planned_date: '2026-10-17',
   available_time_bucket: 'half_day',
+  session_started_at: null,
+  session_ended_at: null,
+  last_session_outcome: null,
   created_at: '2026-10-12T12:00:00.000Z',
   updated_at: '2026-10-12T12:00:00.000Z',
 };
@@ -126,4 +129,34 @@ test('WorkPlanService keeps ordering and checklist mutations explicit', async ()
     ],
   );
   assert.equal(calls[1].input.item_body, 'Lay out tools');
+});
+
+test('WorkPlanService starts and safely ends a partial session', async () => {
+  const calls = [];
+  const service = new SupabaseWorkPlanService({
+    async rpc(name, input) {
+      calls.push({ name, input });
+      return {
+        data: {
+          ...planRow,
+          status:
+            name === 'start_work_plan_session' ? 'in_progress' : 'planned',
+          last_session_outcome:
+            name === 'finish_work_plan_session' ? input.session_outcome : null,
+        },
+        error: null,
+      };
+    },
+  });
+
+  const started = await service.startSession(planRow.id);
+  const finished = await service.finishSession(planRow.id, 'partial');
+
+  assert.equal(started.data.status, 'in_progress');
+  assert.equal(finished.data.lastSessionOutcome, 'partial');
+  assert.deepEqual(
+    calls.map(({ name }) => name),
+    ['start_work_plan_session', 'finish_work_plan_session'],
+  );
+  assert.equal(calls[1].input.session_outcome, 'partial');
 });

@@ -30,8 +30,9 @@ import {
 import { syncPendingInbox } from '../services/inboxSync';
 
 export default function QuickAddScreen() {
-  const { eventId, vehicleId, workPlanId } = useLocalSearchParams<{
+  const { eventId, source, vehicleId, workPlanId } = useLocalSearchParams<{
     eventId?: string;
+    source?: string;
     vehicleId?: string;
     workPlanId?: string;
   }>();
@@ -155,7 +156,11 @@ export default function QuickAddScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>Capture now, organize later</Text>
+        <Text style={styles.title}>
+          {source === 'found_something'
+            ? 'Found Something'
+            : 'Capture now, organize later'}
+        </Text>
         <Text style={styles.body}>
           Save the observation exactly as you have it. Classification is
           optional and comes later.

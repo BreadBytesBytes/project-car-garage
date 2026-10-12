@@ -1,9 +1,11 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
+set local role postgres;
+grant usage on schema extensions to postgres, anon, authenticated;
 set local search_path = public, extensions, pg_catalog;
 
-select plan(26);
+select plan(27);
 
 insert into auth.users (id, email)
 values
@@ -80,11 +82,10 @@ select results_eq(
 select lives_ok(
   $$select public.capture_inbox_item(
     context_event_id => 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-    context_work_plan_id => 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
     capture_saved_url => 'https://example.com/reference',
     capture_attachment_ids => array['ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid]
   )$$,
-  'URL and attachment references can be captured with future context IDs'
+  'URL and attachment references can be captured with a future Event context ID'
 );
 select results_eq(
   $$select saved_url, event_id, work_plan_id, cardinality(attachment_ids)
@@ -93,10 +94,19 @@ select results_eq(
   $$values (
     'https://example.com/reference'::text,
     'dddddddd-dddd-4ddd-8ddd-dddddddddddd'::uuid,
-    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'::uuid,
+    null::uuid,
     1
   )$$,
   'optional capture metadata is stored'
+);
+select throws_ok(
+  $$select public.capture_inbox_item(
+    capture_raw_text => 'unknown plan context',
+    context_work_plan_id => 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+  )$$,
+  'P0002',
+  null,
+  'an unknown Work Plan cannot be used as capture context'
 );
 select throws_ok(
   $$select public.capture_inbox_item()$$,

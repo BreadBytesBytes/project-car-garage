@@ -7,6 +7,7 @@ import type {
 import type { Task } from './task';
 
 export type WorkPlanStatus = 'draft' | 'planned' | 'in_progress' | 'completed';
+export type WorkSessionOutcome = 'partial' | 'blocked';
 export type WorkPlanTimeBucket =
   'under_1_hour' | '1_to_2_hours' | 'half_day' | 'full_day' | 'multi_day';
 
@@ -18,6 +19,9 @@ export type WorkPlan = Readonly<
     status: WorkPlanStatus;
     plannedDate: string | null;
     availableTimeBucket: WorkPlanTimeBucket | null;
+    sessionStartedAt: UtcTimestamp | null;
+    sessionEndedAt: UtcTimestamp | null;
+    lastSessionOutcome: WorkSessionOutcome | null;
   }
 >;
 
@@ -65,6 +69,11 @@ export interface WorkPlanService {
   setStatus(
     workPlanId: Uuid,
     status: 'draft' | 'planned',
+  ): Promise<ServiceResult<WorkPlan>>;
+  startSession(workPlanId: Uuid): Promise<ServiceResult<WorkPlan>>;
+  finishSession(
+    workPlanId: Uuid,
+    outcome: WorkSessionOutcome,
   ): Promise<ServiceResult<WorkPlan>>;
   addTask(
     workPlanId: Uuid,

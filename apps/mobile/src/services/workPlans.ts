@@ -12,6 +12,7 @@ import {
   type WorkPlanService,
   type WorkPlanStatus,
   type WorkPlanTimeBucket,
+  type WorkSessionOutcome,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -24,6 +25,9 @@ type WorkPlanRow = {
   status: WorkPlanStatus;
   planned_date: string | null;
   available_time_bucket: WorkPlanTimeBucket | null;
+  session_started_at: string | null;
+  session_ended_at: string | null;
+  last_session_outcome: WorkSessionOutcome | null;
   created_at: string;
   updated_at: string;
 };
@@ -49,6 +53,9 @@ function mapPlan(row: WorkPlanRow): WorkPlan {
     status: row.status,
     plannedDate: row.planned_date,
     availableTimeBucket: row.available_time_bucket,
+    sessionStartedAt: row.session_started_at as UtcTimestamp | null,
+    sessionEndedAt: row.session_ended_at as UtcTimestamp | null,
+    lastSessionOutcome: row.last_session_outcome,
     createdAt: row.created_at as UtcTimestamp,
     updatedAt: row.updated_at as UtcTimestamp,
   };
@@ -152,6 +159,22 @@ export class SupabaseWorkPlanService implements WorkPlanService {
       : serviceSuccess(mapPlan(data as WorkPlanRow));
   }
 
+  async startSession(workPlanId: Uuid) {
+    return this.planResult('start_work_plan_session', {
+      requested_work_plan_id: workPlanId,
+    });
+  }
+
+  async finishSession(workPlanId: Uuid, outcome: WorkSessionOutcome) {
+    if (outcome !== 'partial' && outcome !== 'blocked') {
+      return serviceFailure('VALIDATION', 'Choose how this session ended.');
+    }
+    return this.planResult('finish_work_plan_session', {
+      requested_work_plan_id: workPlanId,
+      session_outcome: outcome,
+    });
+  }
+
   async addTask(workPlanId: Uuid, taskId: Uuid) {
     return this.detailResult('add_work_plan_task', {
       requested_work_plan_id: workPlanId,
@@ -210,5 +233,12 @@ export class SupabaseWorkPlanService implements WorkPlanService {
     return error || !data
       ? failure(error)
       : serviceSuccess(mapWorkPlanDetail(data as WorkPlanDetailRow));
+  }
+
+  private async planResult(name: string, input: Record<string, unknown>) {
+    const { data, error } = await this.client.rpc(name, input);
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapPlan(data as WorkPlanRow));
   }
 }
