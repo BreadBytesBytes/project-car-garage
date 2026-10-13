@@ -9,6 +9,7 @@ import {
   type TaskDetail,
   type TaskPartRequirement,
   type TaskPartRequirementType,
+  type TaskReadinessPartState,
   type TaskPriority,
   type TaskRelation,
   type TaskRelationType,
@@ -58,6 +59,8 @@ type PartRequirementRow = {
   task_id: string;
   part_id: string;
   requirement_type: TaskPartRequirementType;
+  part_name?: string;
+  part_state?: TaskReadinessPartState;
   created_at: string;
 };
 type DetailRow = {
@@ -145,6 +148,8 @@ function mapPartRequirement(row: PartRequirementRow): TaskPartRequirement {
     taskId: row.task_id as Uuid,
     partId: row.part_id as Uuid,
     type: row.requirement_type,
+    partName: row.part_name ?? 'Part',
+    partState: row.part_state ?? 'unknown',
     createdAt: row.created_at as UtcTimestamp,
   };
 }

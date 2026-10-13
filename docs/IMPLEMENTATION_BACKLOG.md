@@ -352,11 +352,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-04 — Integrate Parts with Task readiness and recommendations
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-01, P2-08, P2-10
 - **FR/AC:** FR-WORK-006, FR-PLAN-003, FR-PART-012; AC-003, AC-004
 - **Work:** owned required Parts contribute readiness; owned related Parts contribute recommendation score/reason.
 - **Tests:** **AC-003** wheel studs/lug nuts case without AI; **AC-004** ordered→owned readiness case.
+- **Evidence (2026-10-13):** Confirmed Part names/states now explain Task readiness; ordered required Parts block, received/Owned Parts promote eligible Tasks to Ready, and Owned related Parts add the deterministic human-readable recommendation reason. The wheel-stud/lug-nut/brake-inspection and ordered→Owned acceptance scenarios pass the full 96-test app suite and linked 416-assertion pgTAP suite; formatting, lint, strict typecheck, migration dry-run, database lint and production web export pass. Database lint retains only two pre-existing unused-variable warnings outside P3-04.
 
 ### P3-05 — WorkRecord/Attachment/Note persistence
 

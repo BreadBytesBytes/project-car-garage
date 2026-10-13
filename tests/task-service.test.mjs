@@ -22,6 +22,7 @@ const taskRow = {
   updated_at: '2026-10-12T12:00:00.000Z',
   completed_at: null,
 };
+const vehiclePartId = '84444444-4444-4444-8444-444444444444';
 
 test('TaskService creates structured Tasks with the required priority vocabulary', async () => {
   const calls = [];
@@ -115,7 +116,16 @@ test('TaskService maps full detail and requires explicit Event blocker confirmat
             task: taskRow,
             blockers: [],
             relations: [],
-            part_requirements: [],
+            part_requirements: [
+              {
+                task_id: taskRow.id,
+                part_id: vehiclePartId,
+                requirement_type: 'required',
+                part_name: 'Extended wheel studs',
+                part_state: 'owned',
+                created_at: taskRow.created_at,
+              },
+            ],
             related_tasks: [],
             blocking_tasks: [],
           },
@@ -133,6 +143,14 @@ test('TaskService maps full detail and requires explicit Event blocker confirmat
   assert.equal(detail.ok, true);
   assert.equal(detail.data.task.estimatedDurationBucket, '1_to_2_hours');
   assert.deepEqual(detail.data.blockingTasks, []);
+  assert.deepEqual(detail.data.partRequirements[0], {
+    taskId: taskRow.id,
+    partId: vehiclePartId,
+    type: 'required',
+    partName: 'Extended wheel studs',
+    partState: 'owned',
+    createdAt: taskRow.created_at,
+  });
   assert.equal(confirmed.ok, true);
   assert.equal(confirmed.data.eventBlockerConfirmed, true);
 });

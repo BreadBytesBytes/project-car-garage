@@ -47,7 +47,7 @@ test('RecommendationService ranks candidates and records explicit actions', asyn
               candidate_task: taskRow,
               same_access_area: true,
               maintenance_due: false,
-              owned_related_part: false,
+              owned_related_part: true,
               known_task_relation: false,
               high_severity_issue: false,
               upcoming_event: false,
@@ -73,9 +73,10 @@ test('RecommendationService ranks candidates and records explicit actions', asyn
 
   const suggestions = await service.suggestRelatedWork(planRow.id);
   assert.equal(suggestions.ok, true);
-  assert.equal(suggestions.data[0].score, 30);
+  assert.equal(suggestions.data[0].score, 55);
   assert.deepEqual(suggestions.data[0].reasons, [
     'Uses the same access area as planned work.',
+    'A related Part is already owned.',
   ]);
 
   await service.recordFeedback(taskRow.id, 'deferred');

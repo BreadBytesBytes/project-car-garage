@@ -190,9 +190,9 @@ export default function TaskDetailScreen() {
     dependencies: detail.blockingTasks ?? [],
     requiredParts: detail.partRequirements
       .filter((requirement) => requirement.type === 'required')
-      .map((_, index) => ({
-        name: `Required Part ${index + 1}`,
-        state: 'unknown',
+      .map((requirement) => ({
+        name: requirement.partName,
+        state: requirement.partState,
       })),
   });
 
@@ -235,14 +235,13 @@ export default function TaskDetailScreen() {
             </Text>
           ))
         )}
-        {detail.partRequirements.some(
-          (requirement) => requirement.type === 'required',
-        ) ? (
-          <Text style={styles.meta}>
-            Required Part availability will use confirmed Part states when the
-            Parts catalog is added.
-          </Text>
-        ) : null}
+        {detail.partRequirements
+          .filter((requirement) => requirement.type === 'required')
+          .map((requirement) => (
+            <Text key={requirement.partId} style={styles.meta}>
+              {requirement.partName}: {label(requirement.partState)}
+            </Text>
+          ))}
       </Section>
 
       <Section title="Status">
@@ -468,14 +467,20 @@ export default function TaskDetailScreen() {
       </Section>
 
       <Section title="Parts">
+        {detail.partRequirements.length === 0 ? (
+          <Text style={styles.meta}>No Parts linked.</Text>
+        ) : (
+          detail.partRequirements.map((requirement) => (
+            <View key={requirement.partId} style={styles.listItem}>
+              <Text style={styles.itemTitle}>{requirement.partName}</Text>
+              <Text style={styles.meta}>
+                {label(requirement.type)} | {label(requirement.partState)}
+              </Text>
+            </View>
+          ))
+        )}
         <Text style={styles.meta}>
-          {detail.partRequirements.length > 0
-            ? `${detail.partRequirements.length} Part requirement placeholder(s) linked.`
-            : 'No Part requirements linked.'}
-        </Text>
-        <Text style={styles.body}>
-          Required and optional Parts become editable when the Parts catalog is
-          added.
+          Manage Task associations from Part detail.
         </Text>
       </Section>
 

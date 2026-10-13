@@ -107,6 +107,8 @@ export type TaskPartRequirement = Readonly<{
   taskId: Uuid;
   partId: Uuid;
   type: TaskPartRequirementType;
+  partName: string;
+  partState: TaskReadinessPartState;
   createdAt: UtcTimestamp;
 }>;
 
