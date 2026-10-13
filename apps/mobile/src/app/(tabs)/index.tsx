@@ -2,6 +2,7 @@ import {
   sortGarageVehicleSummaries,
   type GarageVehicleSummary,
   type Vehicle,
+  type VehiclePartDetail,
 } from '@project-car-garage/domain';
 import {
   Button,
@@ -21,16 +22,23 @@ import {
 } from 'react-native';
 
 import { supabase } from '../../lib/supabase';
+import { SupabasePartService } from '../../services/parts';
 import { SupabaseVehicleService } from '../../services/vehicles';
 
-function emptySummary(vehicle: Vehicle): GarageVehicleSummary {
+function emptySummary(
+  vehicle: Vehicle,
+  parts: readonly VehiclePartDetail[],
+): GarageVehicleSummary {
   return {
     vehicle,
     safetyAttentionCount: 0,
     eventBlockerCount: 0,
     dueMaintenanceCount: 0,
     highPriorityWorkCount: 0,
-    readyPartCount: 0,
+    readyPartCount: parts.filter(
+      ({ vehiclePart }) =>
+        vehiclePart.vehicleId === vehicle.id && vehiclePart.status === 'owned',
+    ).length,
     upcomingEventCount: 0,
   };
 }
@@ -54,16 +62,25 @@ export default function GarageScreen() {
       let active = true;
       setLoading(true);
       setError(null);
-      void new SupabaseVehicleService(supabase)
-        .listVehicles()
-        .then((result) => {
+      void Promise.all([
+        new SupabaseVehicleService(supabase).listVehicles(),
+        new SupabasePartService(supabase).listVehicleParts(),
+      ])
+        .then(([vehicleResult, partResult]) => {
           if (!active) return;
-          if (result.ok) {
-            setSummaries(
-              sortGarageVehicleSummaries(result.data.map(emptySummary)),
-            );
+          if (!vehicleResult.ok) {
+            setError(vehicleResult.error.message);
           } else {
-            setError(result.error.message);
+            setSummaries(
+              sortGarageVehicleSummaries(
+                vehicleResult.data.map((vehicle) =>
+                  emptySummary(vehicle, partResult.ok ? partResult.data : []),
+                ),
+              ),
+            );
+            if (!partResult.ok) {
+              setError('Parts readiness counts are temporarily unavailable.');
+            }
           }
         })
         .catch(() => {

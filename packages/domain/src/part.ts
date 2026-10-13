@@ -67,6 +67,12 @@ export type VehiclePartDetail = Readonly<{
   taskRelations: readonly PartTaskRelation[];
 }>;
 
+export type VehiclePartGroup = Readonly<{
+  status: PartLifecycleStatus;
+  label: string;
+  items: readonly VehiclePartDetail[];
+}>;
+
 export type CreatePartInput = Readonly<{
   vehicleId: Uuid;
   name: string;

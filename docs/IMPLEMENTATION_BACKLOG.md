@@ -333,11 +333,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-02 — Parts screens and Ready-to-Install UX
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-01
 - **FR/AC:** FR-PART-003..006
 - **Work:** global and vehicle Parts views grouped by state; fast add; Ready to Install prominence.
 - **Tests:** filters/status counts and context.
+- **Evidence (2026-10-13):** Parts list, fast-add, detail, fitment and Task-association flows pass focused coverage; the full 89-test app suite, formatting, lint, strict typecheck and production web export pass.
 
 ### P3-03 — Manual retailer offers and delivered cost
 

@@ -1,5 +1,10 @@
 import type { Vehicle } from './vehicle';
 import type {
+  PartLifecycleStatus,
+  VehiclePartDetail,
+  VehiclePartGroup,
+} from './part';
+import type {
   TaskBlockerType,
   TaskReadiness,
   TaskReadinessInput,
@@ -193,6 +198,32 @@ export function evaluateWorkPlanReadiness(
     .map(({ task }) => `${task.title} is Blocked.`);
   if (tasks.length === 0) reasons.push('Add at least one Task.');
   return { status: reasons.length === 0 ? 'ready' : 'blocked', reasons };
+}
+
+export const PART_LIFECYCLE_GROUPS: readonly Readonly<{
+  status: PartLifecycleStatus;
+  label: string;
+}>[] = [
+  { status: 'owned', label: 'Ready to Install' },
+  { status: 'ordered', label: 'Ordered' },
+  { status: 'researching', label: 'Researching' },
+  { status: 'wanted', label: 'Wanted' },
+  { status: 'installed', label: 'Installed' },
+  { status: 'removed', label: 'Removed' },
+  { status: 'returned', label: 'Returned' },
+  { status: 'sold', label: 'Sold' },
+  { status: 'canceled', label: 'Canceled' },
+];
+
+export function groupVehicleParts(
+  items: readonly VehiclePartDetail[],
+): readonly VehiclePartGroup[] {
+  return PART_LIFECYCLE_GROUPS.map((group) => ({
+    ...group,
+    items: items.filter(
+      ({ vehiclePart }) => vehiclePart.status === group.status,
+    ),
+  })).filter((group) => group.items.length > 0);
 }
 
 export type * from './vehicle';

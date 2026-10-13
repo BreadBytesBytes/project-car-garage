@@ -1,4 +1,8 @@
-import type { Vehicle, VehicleConfiguration } from '@project-car-garage/domain';
+import type {
+  Vehicle,
+  VehicleConfiguration,
+  VehiclePartDetail,
+} from '@project-car-garage/domain';
 import {
   Button,
   ButtonText,
@@ -18,6 +22,7 @@ import {
 } from 'react-native';
 
 import { supabase } from '../../../lib/supabase';
+import { SupabasePartService } from '../../../services/parts';
 import { SupabaseVehicleService } from '../../../services/vehicles';
 
 export default function VehicleOverviewScreen() {
@@ -33,6 +38,9 @@ export default function VehicleOverviewScreen() {
     'archive' | 'delete' | null
   >(null);
   const [mileage, setMileage] = useState('');
+  const [readyParts, setReadyParts] = useState<readonly VehiclePartDetail[]>(
+    [],
+  );
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
@@ -44,8 +52,11 @@ export default function VehicleOverviewScreen() {
       void Promise.all([
         service.getVehicle(vehicleId as Vehicle['id']),
         service.getVehicleConfiguration(vehicleId as Vehicle['id']),
+        new SupabasePartService(supabase).listVehicleParts({
+          vehicleId: vehicleId as Vehicle['id'],
+        }),
       ])
-        .then(([vehicleResult, configurationResult]) => {
+        .then(([vehicleResult, configurationResult, partResult]) => {
           if (!active) return;
           if (vehicleResult.ok && vehicleResult.data) {
             setVehicle(vehicleResult.data);
@@ -60,7 +71,16 @@ export default function VehicleOverviewScreen() {
           }
           if (configurationResult.ok) {
             setConfiguration(configurationResult.data);
-            setError(null);
+            if (partResult.ok) {
+              setReadyParts(
+                partResult.data.filter(
+                  ({ vehiclePart }) => vehiclePart.status === 'owned',
+                ),
+              );
+              setError(null);
+            } else {
+              setError(partResult.error.message);
+            }
           } else {
             setError(configurationResult.error.message);
           }
@@ -237,10 +257,49 @@ export default function VehicleOverviewScreen() {
         emptyBody="No active work is linked to this vehicle."
         title="Current Work"
       />
-      <OverviewSection
-        emptyBody="No ready-to-install parts are linked to this vehicle."
-        title="Parts Ready"
-      />
+      <OverviewSection title={`Parts Ready (${readyParts.length})`}>
+        {readyParts.length === 0 ? (
+          <Text style={styles.sectionBody}>
+            No ready-to-install parts are linked to this vehicle.
+          </Text>
+        ) : (
+          readyParts.slice(0, 3).map(({ part, vehiclePart }) => (
+            <Button
+              accessibilityLabel={`Open ${part.name}`}
+              key={vehiclePart.id}
+              onPress={() =>
+                router.push({
+                  pathname: '/parts/[vehiclePartId]',
+                  params: { vehiclePartId: vehiclePart.id },
+                })
+              }
+              style={styles.secondaryButton}
+            >
+              <ButtonText style={styles.secondaryText}>
+                {part.name} · Qty {vehiclePart.quantity}
+              </ButtonText>
+            </Button>
+          ))
+        )}
+        <Button
+          accessibilityLabel="View Parts for this vehicle"
+          onPress={() =>
+            router.push({ pathname: '/parts', params: { vehicleId } })
+          }
+          style={styles.secondaryButton}
+        >
+          <ButtonText style={styles.secondaryText}>View all Parts</ButtonText>
+        </Button>
+        <Button
+          accessibilityLabel="Add Part for this vehicle"
+          onPress={() =>
+            router.push({ pathname: '/parts/new', params: { vehicleId } })
+          }
+          style={styles.secondaryButton}
+        >
+          <ButtonText style={styles.secondaryText}>+ Add Part</ButtonText>
+        </Button>
+      </OverviewSection>
       <OverviewSection
         emptyBody="No upcoming event is linked to this vehicle."
         title="Upcoming Event"

@@ -82,6 +82,14 @@ function RootNavigator() {
           options={{ headerShown: true, title: 'Work Mode' }}
         />
         <Stack.Screen
+          name="parts/new"
+          options={{ headerShown: true, title: 'Add Part' }}
+        />
+        <Stack.Screen
+          name="parts/[vehiclePartId]"
+          options={{ headerShown: true, title: 'Part' }}
+        />
+        <Stack.Screen
           name="developer"
           options={{ headerShown: true, title: 'Developer' }}
         />
