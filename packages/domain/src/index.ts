@@ -1,6 +1,8 @@
 import type { Vehicle } from './vehicle';
 import type {
   PartLifecycleStatus,
+  RetailerOffer,
+  RetailerOfferCostSummary,
   VehiclePartDetail,
   VehiclePartGroup,
 } from './part';
@@ -224,6 +226,33 @@ export function groupVehicleParts(
       ({ vehiclePart }) => vehiclePart.status === group.status,
     ),
   })).filter((group) => group.items.length > 0);
+}
+
+export function summarizeRetailerOfferCost(
+  offer: Pick<
+    RetailerOffer,
+    'itemPrice' | 'shippingPrice' | 'estimatedTax' | 'fees'
+  >,
+): RetailerOfferCostSummary {
+  const components = [
+    ['item price', offer.itemPrice],
+    ['shipping', offer.shippingPrice],
+    ['tax', offer.estimatedTax],
+    ['fees', offer.fees],
+  ] as const;
+  const known = components.filter(([, amount]) => amount !== null);
+  const knownCost =
+    known.length === 0
+      ? null
+      : known.reduce((total, [, amount]) => total + (amount ?? 0), 0);
+  const missingComponents = components
+    .filter(([, amount]) => amount === null)
+    .map(([name]) => name);
+  return {
+    knownCost,
+    deliveredCost: missingComponents.length === 0 ? knownCost : null,
+    missingComponents,
+  };
 }
 
 export type * from './vehicle';

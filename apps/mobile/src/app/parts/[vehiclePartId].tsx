@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 
 import { supabase } from '../../lib/supabase';
+import { RetailerOffersSection } from '../../components/RetailerOffersSection';
 import { SupabasePartService } from '../../services/parts';
 import { SupabaseTaskService } from '../../services/tasks';
 import { SupabaseVehicleService } from '../../services/vehicles';
@@ -246,6 +247,11 @@ export default function PartDetailScreen() {
           ))}
         </View>
       </Section>
+
+      <RetailerOffersSection
+        onPurchaseRecorded={() => void load()}
+        vehiclePartId={vehiclePart.id}
+      />
 
       <Section title="Tasks">
         {detail.taskRelations.length === 0 ? (

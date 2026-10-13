@@ -45,6 +45,13 @@ type VehiclePartRow = {
   installed_date: string | null;
   installed_mileage: number | null;
   removed_date: string | null;
+  purchase_currency_code?: string | null;
+  purchase_price?: number | string | null;
+  shipping_cost?: number | string | null;
+  tax?: number | string | null;
+  fees?: number | string | null;
+  seller?: string | null;
+  purchase_url?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -123,9 +130,20 @@ function mapVehiclePart(row: VehiclePartRow): VehiclePart {
     installedDate: row.installed_date,
     installedMileage: row.installed_mileage,
     removedDate: row.removed_date,
+    purchaseCurrencyCode: row.purchase_currency_code ?? null,
+    purchasePrice: money(row.purchase_price),
+    shippingCost: money(row.shipping_cost),
+    tax: money(row.tax),
+    fees: money(row.fees),
+    seller: row.seller ?? null,
+    purchaseUrl: row.purchase_url ?? null,
     createdAt: row.created_at as UtcTimestamp,
     updatedAt: row.updated_at as UtcTimestamp,
   };
+}
+
+function money(value: number | string | null | undefined) {
+  return value === null || value === undefined ? null : Number(value);
 }
 
 function mapTaskRelation(row: PartTaskRelationRow): PartTaskRelation {

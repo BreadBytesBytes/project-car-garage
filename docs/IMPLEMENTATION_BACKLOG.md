@@ -342,11 +342,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-03 — Manual retailer offers and delivered cost
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-01
 - **FR/AC:** FR-PART-007..011; AC-014
 - **Work:** saved product URL, retailer/seller, item/shipping/tax/fees, destination region, delivery estimate; compute known delivered total; no retailer API dependency.
 - **Tests:** partial cost data handled without false total; shopping location stores only minimal location.
+- **Evidence (2026-10-13):** Manual offers, reopenable URLs, honest partial/complete delivered-cost labels, minimal saved destination, explicit purchase recording and owner isolation pass the full 94-test app suite and linked 393-assertion pgTAP suite; formatting, lint, strict typecheck, migration dry-run, database lint and production web export pass. Database lint retains only two pre-existing unused-variable warnings outside P3-03.
 - **Deferred UX follow-up (not V1):** URL/order-assisted Part intake and broader minimum-typing prefill are recorded in `FUTURE_IDEAS.md`; extracted values must remain editable and must never invent fitment, compatibility, cost, or safety-critical data.
 
 ### P3-04 — Integrate Parts with Task readiness and recommendations

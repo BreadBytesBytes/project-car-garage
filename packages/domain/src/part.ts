@@ -51,6 +51,13 @@ export type VehiclePart = Readonly<
     installedDate: string | null;
     installedMileage: number | null;
     removedDate: string | null;
+    purchaseCurrencyCode: string | null;
+    purchasePrice: number | null;
+    shippingCost: number | null;
+    tax: number | null;
+    fees: number | null;
+    seller: string | null;
+    purchaseUrl: string | null;
   }
 >;
 
@@ -71,6 +78,58 @@ export type VehiclePartGroup = Readonly<{
   status: PartLifecycleStatus;
   label: string;
   items: readonly VehiclePartDetail[];
+}>;
+
+export type RetailerOffer = Readonly<
+  EntityTimestamps & {
+    id: Uuid;
+    vehiclePartId: Uuid;
+    retailer: string;
+    seller: string | null;
+    productUrl: string;
+    currencyCode: string;
+    itemPrice: number | null;
+    shippingPrice: number | null;
+    estimatedTax: number | null;
+    fees: number | null;
+    destinationCountry: string | null;
+    destinationRegion: string | null;
+    destinationPostalCode: string | null;
+    availability: string | null;
+    estimatedDelivery: string | null;
+    lastCheckedAt: UtcTimestamp;
+    purchasedAt: UtcTimestamp | null;
+  }
+>;
+
+export type RetailerOfferCostSummary = Readonly<{
+  knownCost: number | null;
+  deliveredCost: number | null;
+  missingComponents: readonly ('item price' | 'shipping' | 'tax' | 'fees')[];
+}>;
+
+export type ShoppingDestination = Readonly<{
+  defaultCurrencyCode: string;
+  country: string | null;
+  region: string | null;
+  postalCode: string | null;
+}>;
+
+export type CreateRetailerOfferInput = Readonly<{
+  vehiclePartId: Uuid;
+  retailer: string;
+  seller?: string;
+  productUrl: string;
+  currencyCode: string;
+  itemPrice?: number;
+  shippingPrice?: number;
+  estimatedTax?: number;
+  fees?: number;
+  destinationCountry?: string;
+  destinationRegion?: string;
+  destinationPostalCode?: string;
+  availability?: string;
+  estimatedDelivery?: string;
 }>;
 
 export type CreatePartInput = Readonly<{
@@ -115,4 +174,18 @@ export interface PartService {
     taskId: Uuid,
     relationship: TaskPartRequirementType,
   ): Promise<ServiceResult<PartTaskRelation>>;
+}
+
+export interface RetailerOfferService {
+  getShoppingDestination(): Promise<ServiceResult<ShoppingDestination>>;
+  createOffer(
+    input: CreateRetailerOfferInput,
+  ): Promise<ServiceResult<RetailerOffer>>;
+  listOffers(
+    vehiclePartId: Uuid,
+  ): Promise<ServiceResult<readonly RetailerOffer[]>>;
+  recordPurchase(
+    retailerOfferId: Uuid,
+    purchasedOn?: string,
+  ): Promise<ServiceResult<RetailerOffer>>;
 }
