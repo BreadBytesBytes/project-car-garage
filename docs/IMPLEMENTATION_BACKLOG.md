@@ -347,6 +347,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 - **FR/AC:** FR-PART-007..011; AC-014
 - **Work:** saved product URL, retailer/seller, item/shipping/tax/fees, destination region, delivery estimate; compute known delivered total; no retailer API dependency.
 - **Tests:** partial cost data handled without false total; shopping location stores only minimal location.
+- **Deferred UX follow-up (not V1):** URL/order-assisted Part intake and broader minimum-typing prefill are recorded in `FUTURE_IDEAS.md`; extracted values must remain editable and must never invent fitment, compatibility, cost, or safety-critical data.
 
 ### P3-04 — Integrate Parts with Task readiness and recommendations
 

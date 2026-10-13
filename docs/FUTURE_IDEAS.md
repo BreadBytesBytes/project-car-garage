@@ -64,8 +64,9 @@ These capabilities were intentionally preserved during product discovery but are
 - Affiliate purchasing/monetization.
 - Advanced build-cost analytics.
 - Cost-per-event / annual motorsport cost.
-- Automatic product-page metadata extraction.
-- Automatic classification of shared product/reference URLs.
+- Low-friction Part intake from a pasted product page or user-provided order/receipt. Extract available structured metadata to prefill the product URL, name, manufacturer, part number/SKU, category, quantity, retailer/seller, item price, shipping, tax/fees, and delivery estimate. Show the source for each extracted value, leave unavailable fields unknown, and require the user to review/edit before saving. Handle login-gated or extraction-blocked pages gracefully; never invent fitment, compatibility, costs, or safety-critical specifications.
+- Automatic classification of shared product/reference URLs, with an explicit choice to save as a Part, RetailerOffer, private reference, or ordinary Inbox item.
+- Minimum-typing UX across high-frequency flows: inherit confirmed Vehicle/Task context, use sensible non-sensitive defaults, reuse explicitly confirmed data, and offer editable suggestions from pasted links, receipts, photos/OCR, or order text. Clearly distinguish confirmed, extracted, and inferred values; core entry must still work when extraction or optional AI is unavailable.
 
 ## Events and motorsport
 
