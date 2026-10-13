@@ -361,11 +361,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-05 — WorkRecord/Attachment/Note persistence
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-11
 - **FR/AC:** FR-HIST-001..006
 - **Work:** historical records; generic attachments; notes and audio linkage; preserve installed/removed history.
 - **Tests:** attachment ownership/RLS; historical state not overwritten by current configuration edits.
+- **Evidence (2026-10-13):** Added owner-scoped Work Records with immutable Task/Part snapshots, generic attachment targets, text/audio Notes, and append-only Vehicle Part lifecycle events. Linked pgTAP proves cross-user isolation, controlled writes, preserved snapshots across configuration edits, ordered Ownedâ†’Installedâ†’Removed history, and safe permanent Vehicle deletion. Formatting, lint, strict typecheck, all 100 app tests, all 449 linked database assertions, migration dry-run, database lint, and production web export pass; database lint retains only two pre-existing unused-variable warnings outside P3-05.
 
 ### P3-06 — Transactional `completeWorkPlan`
 

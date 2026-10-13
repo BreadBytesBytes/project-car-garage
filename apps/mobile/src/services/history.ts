@@ -1,0 +1,189 @@
+import {
+  serviceFailure,
+  serviceSuccess,
+  type CreateEntityNoteInput,
+  type EntityNote,
+  type HistoryEntityType,
+  type HistoryService,
+  type ServiceResult,
+  type UtcTimestamp,
+  type Uuid,
+  type WorkRecord,
+  type WorkRecordPart,
+  type WorkRecordTask,
+} from '@project-car-garage/domain';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { mapAttachment, type AttachmentRow } from './attachments.ts';
+
+type WorkRecordRow = {
+  id: string;
+  vehicle_id: string;
+  work_plan_id: string | null;
+  title: string;
+  completed_at: string;
+  mileage: number | null;
+  notes: string | null;
+  actual_duration_minutes: number | null;
+  created_at: string;
+};
+
+type WorkRecordTaskRow = {
+  work_record_id: string;
+  task_id: string;
+  task_title: string;
+};
+
+type WorkRecordPartRow = {
+  work_record_id: string;
+  vehicle_part_id: string;
+  part_name: string;
+  action: WorkRecordPart['action'];
+  occurred_on: string;
+  mileage: number | null;
+};
+
+type EntityNoteRow = {
+  id: string;
+  owner_id: string;
+  vehicle_id: string | null;
+  entity_type: HistoryEntityType;
+  entity_id: string;
+  body: string | null;
+  audio_attachment_id: string | null;
+  transcript: string | null;
+  transcription_status: EntityNote['transcriptionStatus'];
+  created_at: string;
+  updated_at: string;
+};
+
+type WorkRecordDetailRow = {
+  record: WorkRecordRow;
+  tasks: WorkRecordTaskRow[];
+  parts: WorkRecordPartRow[];
+  notes: EntityNoteRow[];
+  attachments: AttachmentRow[];
+};
+
+function mapRecord(row: WorkRecordRow): WorkRecord {
+  return {
+    id: row.id as Uuid,
+    vehicleId: row.vehicle_id as Uuid,
+    workPlanId: row.work_plan_id as Uuid | null,
+    title: row.title,
+    completedAt: row.completed_at as UtcTimestamp,
+    mileage: row.mileage,
+    notes: row.notes,
+    actualDurationMinutes: row.actual_duration_minutes,
+    createdAt: row.created_at as UtcTimestamp,
+  };
+}
+
+function mapTask(row: WorkRecordTaskRow): WorkRecordTask {
+  return {
+    workRecordId: row.work_record_id as Uuid,
+    taskId: row.task_id as Uuid,
+    taskTitle: row.task_title,
+  };
+}
+
+function mapPart(row: WorkRecordPartRow): WorkRecordPart {
+  return {
+    workRecordId: row.work_record_id as Uuid,
+    vehiclePartId: row.vehicle_part_id as Uuid,
+    partName: row.part_name,
+    action: row.action,
+    occurredOn: row.occurred_on,
+    mileage: row.mileage,
+  };
+}
+
+function mapNote(row: EntityNoteRow): EntityNote {
+  return {
+    id: row.id as Uuid,
+    ownerId: row.owner_id as Uuid,
+    vehicleId: row.vehicle_id as Uuid | null,
+    entityType: row.entity_type,
+    entityId: row.entity_id as Uuid,
+    body: row.body,
+    audioAttachmentId: row.audio_attachment_id as Uuid | null,
+    transcript: row.transcript,
+    transcriptionStatus: row.transcription_status,
+    createdAt: row.created_at as UtcTimestamp,
+    updatedAt: row.updated_at as UtcTimestamp,
+  };
+}
+
+function failure(error: { code?: string } | null): ServiceResult<never> {
+  if (error?.code === '42501') {
+    return serviceFailure('FORBIDDEN', 'You cannot access this history item.');
+  }
+  if (error?.code === 'P0002') {
+    return serviceFailure('NOT_FOUND', 'History item not found.');
+  }
+  if (error?.code?.startsWith('22') || error?.code?.startsWith('23')) {
+    return serviceFailure('VALIDATION', 'Check the history details.');
+  }
+  return serviceFailure('UNEXPECTED', 'The history operation failed.');
+}
+
+export class SupabaseHistoryService implements HistoryService {
+  private readonly client: SupabaseClient;
+
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
+
+  async listRecords(vehicleId?: Uuid) {
+    const { data, error } = await this.client.rpc('get_work_records', {
+      requested_vehicle_id: vehicleId ?? null,
+    });
+    return error
+      ? failure(error)
+      : serviceSuccess((data as WorkRecordRow[]).map(mapRecord));
+  }
+
+  async getRecord(workRecordId: Uuid) {
+    const { data, error } = await this.client.rpc('get_work_record_detail', {
+      requested_work_record_id: workRecordId,
+    });
+    if (error || !data) return failure(error);
+    const row = data as WorkRecordDetailRow;
+    return serviceSuccess({
+      record: mapRecord(row.record),
+      tasks: row.tasks.map(mapTask),
+      parts: row.parts.map(mapPart),
+      notes: row.notes.map(mapNote),
+      attachments: row.attachments.map(mapAttachment),
+    });
+  }
+
+  async listNotes(entityType: HistoryEntityType, entityId: Uuid) {
+    const { data, error } = await this.client.rpc('get_entity_notes', {
+      requested_entity_type: entityType,
+      requested_entity_id: entityId,
+    });
+    return error
+      ? failure(error)
+      : serviceSuccess((data as EntityNoteRow[]).map(mapNote));
+  }
+
+  async createNote(input: CreateEntityNoteInput) {
+    if (!input.body?.trim() && !input.audioAttachmentId) {
+      return serviceFailure(
+        'VALIDATION',
+        'Add note text or an audio attachment.',
+        'body',
+      );
+    }
+    const { data, error } = await this.client.rpc('create_entity_note', {
+      requested_entity_type: input.entityType,
+      requested_entity_id: input.entityId,
+      note_body: input.body?.trim() || null,
+      requested_audio_attachment_id: input.audioAttachmentId ?? null,
+    });
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapNote(data as EntityNoteRow));
+  }
+}

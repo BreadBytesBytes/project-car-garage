@@ -3,19 +3,20 @@ import {
   serviceSuccess,
   type Attachment,
   type AttachmentService,
+  type HistoryEntityType,
   type UtcTimestamp,
   type Uuid,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { File as ExpoFile } from 'expo-file-system';
-import { Platform } from 'react-native';
 
-type AttachmentRow = {
+export type AttachmentRow = {
   id: string;
   owner_id: string;
-  inbox_item_id: string;
+  inbox_item_id: string | null;
   issue_id?: string | null;
   vehicle_id: string | null;
+  entity_type: HistoryEntityType;
+  entity_id: string;
   attachment_type: Attachment['type'];
   storage_path: string;
   mime_type: string;
@@ -23,13 +24,15 @@ type AttachmentRow = {
   created_at: string;
 };
 
-function mapAttachment(row: AttachmentRow): Attachment {
+export function mapAttachment(row: AttachmentRow): Attachment {
   return {
     id: row.id as Uuid,
     ownerId: row.owner_id as Uuid,
-    inboxItemId: row.inbox_item_id as Uuid,
+    inboxItemId: row.inbox_item_id as Uuid | null,
     issueId: (row.issue_id ?? null) as Uuid | null,
     vehicleId: row.vehicle_id as Uuid | null,
+    entityType: row.entity_type,
+    entityId: row.entity_id as Uuid,
     type: row.attachment_type,
     storagePath: row.storage_path,
     mimeType: row.mime_type,
@@ -39,11 +42,13 @@ function mapAttachment(row: AttachmentRow): Attachment {
 }
 
 async function readLocalFile(uri: string) {
+  const { Platform } = await import('react-native');
   if (Platform.OS === 'web') {
     const response = await fetch(uri);
     if (!response.ok) throw new Error('Unable to read local media.');
     return response.arrayBuffer();
   }
+  const { File: ExpoFile } = await import('expo-file-system');
   return new ExpoFile(uri).arrayBuffer();
 }
 
@@ -53,7 +58,11 @@ function safeFileName(value: string) {
 }
 
 export class SupabaseAttachmentService implements AttachmentService {
-  constructor(private readonly client: SupabaseClient) {}
+  private readonly client: SupabaseClient;
+
+  constructor(client: SupabaseClient) {
+    this.client = client;
+  }
 
   async upload(input: Parameters<AttachmentService['upload']>[0]) {
     const { data: authData, error: authError } =
@@ -98,6 +107,25 @@ export class SupabaseAttachmentService implements AttachmentService {
       return serviceFailure(
         'UNEXPECTED',
         'Attachment upload could not be saved.',
+      );
+    }
+    return serviceSuccess(mapAttachment(data as AttachmentRow));
+  }
+
+  async linkToEntity(
+    attachmentId: Uuid,
+    entityType: HistoryEntityType,
+    entityId: Uuid,
+  ) {
+    const { data, error } = await this.client.rpc('link_attachment_to_entity', {
+      requested_attachment_id: attachmentId,
+      requested_entity_type: entityType,
+      requested_entity_id: entityId,
+    });
+    if (error || !data) {
+      return serviceFailure(
+        error?.code === 'P0002' ? 'NOT_FOUND' : 'UNEXPECTED',
+        'Attachment link could not be saved.',
       );
     }
     return serviceSuccess(mapAttachment(data as AttachmentRow));

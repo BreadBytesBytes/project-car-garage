@@ -263,3 +263,4 @@ export type * from './issue';
 export type * from './task';
 export type * from './workPlan';
 export type * from './part';
+export type * from './history';
