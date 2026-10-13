@@ -5,6 +5,7 @@ import type {
   WorkSessionOutcome,
 } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -38,6 +40,12 @@ export default function WorkModeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [completionId] = useState(() => randomUUID() as Uuid);
+  const [completedTaskIds, setCompletedTaskIds] = useState<readonly Uuid[]>([]);
+  const [installedPartIds, setInstalledPartIds] = useState<readonly Uuid[]>([]);
+  const [completionMileage, setCompletionMileage] = useState('');
+  const [completionNotes, setCompletionNotes] = useState('');
+  const [actualDuration, setActualDuration] = useState('');
 
   const load = useCallback(async () => {
     if (!supabase || !workPlanId) {
@@ -65,6 +73,20 @@ export default function WorkModeScreen() {
       }
       const nextDetail = { ...result.data, plan: started.data };
       setDetail(nextDetail);
+      const openTaskIds = nextDetail.tasks
+        .filter(
+          ({ task }) =>
+            task.status !== 'completed' && task.status !== 'canceled',
+        )
+        .map(({ task }) => task.id);
+      setCompletedTaskIds(openTaskIds);
+      setInstalledPartIds(
+        nextDetail.installableParts
+          .filter((part) =>
+            part.taskIds.some((taskId) => openTaskIds.includes(taskId)),
+          )
+          .map((part) => part.vehiclePartId),
+      );
       setCurrentTaskId((current) => {
         if (nextDetail.tasks.some(({ task }) => task.id === current)) {
           return current;
@@ -159,6 +181,69 @@ export default function WorkModeScreen() {
       });
     } catch {
       setError('Unable to end this garage session. Try again.');
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function toggleCompletedTask(taskId: Uuid) {
+    setCompletedTaskIds((selected) => {
+      const next = selected.includes(taskId)
+        ? selected.filter((id) => id !== taskId)
+        : [...selected, taskId];
+      setInstalledPartIds((parts) =>
+        parts.filter((partId) =>
+          detail?.installableParts
+            .find((part) => part.vehiclePartId === partId)
+            ?.taskIds.some((id) => next.includes(id)),
+        ),
+      );
+      return next;
+    });
+  }
+
+  function toggleInstalledPart(partId: Uuid) {
+    setInstalledPartIds((selected) =>
+      selected.includes(partId)
+        ? selected.filter((id) => id !== partId)
+        : [...selected, partId],
+    );
+  }
+
+  async function complete() {
+    if (!supabase || !detail) return;
+    const mileage = optionalInteger(completionMileage);
+    const duration = optionalInteger(actualDuration);
+    if (mileage === false || duration === false) {
+      setError('Mileage and duration must be whole numbers when provided.');
+      return;
+    }
+    setError(null);
+    setWorking(true);
+    try {
+      const result = await new SupabaseWorkPlanService(supabase).completePlan(
+        detail.plan.id,
+        {
+          completionId,
+          completedTaskIds,
+          installedVehiclePartIds: installedPartIds,
+          ...(mileage === undefined ? {} : { mileage }),
+          ...(duration === undefined
+            ? {}
+            : { actualDurationMinutes: duration }),
+          notes: completionNotes,
+        },
+      );
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      router.replace({
+        pathname: '/work-plans/[workPlanId]',
+        params: { workPlanId: detail.plan.id },
+      });
+    } catch {
+      setError('Unable to complete this Work Plan. Try again.');
     } finally {
       setWorking(false);
     }
@@ -335,6 +420,79 @@ export default function WorkModeScreen() {
           onPress={() => void finish('blocked')}
         />
       </Section>
+
+      <Section title="Complete this Work Plan">
+        <Text style={styles.body}>
+          Choose the work actually completed. Unselected Tasks stay open, and
+          related Issues are not resolved automatically.
+        </Text>
+        {detail.tasks
+          .filter(
+            ({ task }) =>
+              task.status !== 'completed' && task.status !== 'canceled',
+          )
+          .map(({ task }) => (
+            <LargeSecondaryButton
+              disabled={working}
+              key={task.id}
+              label={`${completedTaskIds.includes(task.id) ? '[Done]' : '[ ]'} ${task.title}`}
+              onPress={() => toggleCompletedTask(task.id)}
+            />
+          ))}
+        {detail.installableParts.some((part) =>
+          part.taskIds.some((taskId) => completedTaskIds.includes(taskId)),
+        ) ? (
+          <Text style={styles.taskCount}>Owned Parts installed now</Text>
+        ) : null}
+        {detail.installableParts
+          .filter((part) =>
+            part.taskIds.some((taskId) => completedTaskIds.includes(taskId)),
+          )
+          .map((part) => (
+            <LargeSecondaryButton
+              disabled={working}
+              key={part.vehiclePartId}
+              label={`${installedPartIds.includes(part.vehiclePartId) ? '[Installed]' : '[ ]'} ${part.partName}`}
+              onPress={() => toggleInstalledPart(part.vehiclePartId)}
+            />
+          ))}
+        <TextInput
+          accessibilityLabel="Completion mileage"
+          keyboardType="number-pad"
+          onChangeText={setCompletionMileage}
+          placeholder="Mileage (optional)"
+          style={styles.input}
+          value={completionMileage}
+        />
+        <TextInput
+          accessibilityLabel="Actual duration in minutes"
+          keyboardType="number-pad"
+          onChangeText={setActualDuration}
+          placeholder="Actual minutes (optional)"
+          style={styles.input}
+          value={actualDuration}
+        />
+        <TextInput
+          accessibilityLabel="Completion notes"
+          multiline
+          onChangeText={setCompletionNotes}
+          placeholder="Completion notes (optional)"
+          style={[styles.input, styles.notesInput]}
+          value={completionNotes}
+        />
+        <Button
+          accessibilityState={{
+            disabled: working || completedTaskIds.length === 0,
+          }}
+          disabled={working || completedTaskIds.length === 0}
+          onPress={() => void complete()}
+          style={[styles.completeButton, working && styles.disabled]}
+        >
+          <ButtonText style={styles.primaryText}>
+            Complete selected work
+          </ButtonText>
+        </Button>
+      </Section>
     </ScrollView>
   );
 }
@@ -391,6 +549,12 @@ function label(value: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function optionalInteger(value: string): number | undefined | false {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : false;
+}
+
 const styles = StyleSheet.create({
   body: { color: tokens.colors.muted, fontSize: 16, lineHeight: 23 },
   captureCard: {
@@ -420,6 +584,13 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   currentTask: { color: tokens.colors.text, fontSize: 24, fontWeight: '700' },
+  completeButton: {
+    alignItems: 'center',
+    backgroundColor: '#166534',
+    borderRadius: tokens.radius,
+    minHeight: 60,
+    padding: 17,
+  },
   disabled: { opacity: 0.5 },
   error: { color: '#b91c1c', fontSize: 15 },
   eyebrow: {
@@ -435,6 +606,16 @@ const styles = StyleSheet.create({
     minHeight: 64,
     padding: 18,
   },
+  input: {
+    borderColor: tokens.colors.border,
+    borderRadius: tokens.radius,
+    borderWidth: 1,
+    color: tokens.colors.text,
+    fontSize: 16,
+    minHeight: 52,
+    paddingHorizontal: 14,
+  },
+  notesInput: { minHeight: 90, paddingTop: 14, textAlignVertical: 'top' },
   pending: { color: '#92400e', fontSize: 13, fontWeight: '700' },
   primaryButton: {
     alignItems: 'center',

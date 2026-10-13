@@ -370,11 +370,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-06 — Transactional `completeWorkPlan`
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-01, P3-05, P2-09
 - **FR/AC:** FR-PLAN-010, FR-WORK-012, FR-PART-012; AC-005
 - **Work:** server-side business operation updates selected Tasks, installed Parts, Work Records, mileage, applicable maintenance hooks/event readiness hooks; partial completion supported.
 - **Tests:** integration test rollback on failure; idempotency/retry strategy; **AC-005**.
+- **Evidence (2026-10-13):** Work Mode now explicitly selects completed Tasks and installed Owned Parts, with optional mileage, duration, and notes. One owner-scoped, advisory-locked database operation creates immutable Work Record snapshots, attaches session notes/media, updates mileage, completes only selected Tasks, installs selected Parts, refreshes current dependency readiness, and closes the Work Plan without resolving Issues; retries return the original record without duplicates and invalid input rolls back. No Maintenance/Event entities exist yet, so there are no applicable Phase 4 recalculation hooks. Formatting, lint, strict typecheck, all 101 app tests, all 469 linked database assertions, migration dry-run, database lint, and production web export pass; database lint retains only two pre-existing unused-variable warnings outside P3-06.
 
 ### P3-07 — Vehicle History timeline
 

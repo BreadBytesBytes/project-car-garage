@@ -160,3 +160,47 @@ test('WorkPlanService starts and safely ends a partial session', async () => {
   );
   assert.equal(calls[1].input.session_outcome, 'partial');
 });
+
+test('WorkPlanService sends an idempotent completion request', async () => {
+  const calls = [];
+  const service = new SupabaseWorkPlanService({
+    async rpc(name, input) {
+      calls.push({ name, input });
+      return {
+        data: {
+          record: {
+            id: '94444444-4444-4444-8444-444444444444',
+            vehicle_id: planRow.vehicle_id,
+            work_plan_id: planRow.id,
+            title: planRow.title,
+            completed_at: planRow.created_at,
+            mileage: 80100,
+            notes: null,
+            actual_duration_minutes: 90,
+            created_at: planRow.created_at,
+          },
+          tasks: [],
+          parts: [],
+          notes: [],
+          attachments: [],
+        },
+        error: null,
+      };
+    },
+  });
+
+  const result = await service.completePlan(planRow.id, {
+    completionId: '95555555-5555-4555-8555-555555555555',
+    completedTaskIds: [taskRow.id],
+    mileage: 80100,
+    actualDurationMinutes: 90,
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.record.mileage, 80100);
+  assert.equal(calls[0].name, 'complete_work_plan');
+  assert.equal(
+    calls[0].input.requested_completion_id,
+    '95555555-5555-4555-8555-555555555555',
+  );
+});

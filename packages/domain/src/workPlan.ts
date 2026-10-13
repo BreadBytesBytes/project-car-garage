@@ -5,6 +5,7 @@ import type {
   Uuid,
 } from './index';
 import type { Task } from './task';
+import type { WorkRecordDetail } from './history';
 
 export type WorkPlanStatus = 'draft' | 'planned' | 'in_progress' | 'completed';
 export type WorkSessionOutcome = 'partial' | 'blocked';
@@ -44,10 +45,17 @@ export type WorkPlanReadiness = Readonly<{
   reasons: readonly string[];
 }>;
 
+export type WorkPlanInstallablePart = Readonly<{
+  vehiclePartId: Uuid;
+  partName: string;
+  taskIds: readonly Uuid[];
+}>;
+
 export type WorkPlanDetail = Readonly<{
   plan: WorkPlan;
   tasks: readonly WorkPlanTask[];
   checklist: readonly WorkPlanChecklistItem[];
+  installableParts: readonly WorkPlanInstallablePart[];
   readiness: WorkPlanReadiness;
 }>;
 
@@ -57,6 +65,15 @@ export type CreateWorkPlanInput = Readonly<{
   taskIds: readonly Uuid[];
   plannedDate?: string;
   availableTimeBucket?: WorkPlanTimeBucket;
+}>;
+
+export type CompleteWorkPlanInput = Readonly<{
+  completionId: Uuid;
+  completedTaskIds: readonly Uuid[];
+  installedVehiclePartIds?: readonly Uuid[];
+  mileage?: number;
+  notes?: string;
+  actualDurationMinutes?: number;
 }>;
 
 export interface WorkPlanService {
@@ -75,6 +92,10 @@ export interface WorkPlanService {
     workPlanId: Uuid,
     outcome: WorkSessionOutcome,
   ): Promise<ServiceResult<WorkPlan>>;
+  completePlan(
+    workPlanId: Uuid,
+    input: CompleteWorkPlanInput,
+  ): Promise<ServiceResult<WorkRecordDetail>>;
   addTask(
     workPlanId: Uuid,
     taskId: Uuid,

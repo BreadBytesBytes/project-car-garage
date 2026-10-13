@@ -46,7 +46,10 @@ test('Work Mode keeps controls large and unfinished work open', async () => {
   assert.match(quickAdd, /source === 'found_something'/);
   assert.match(workMode, /finish\('partial'\)/);
   assert.match(workMode, /finish\('blocked'\)/);
-  assert.doesNotMatch(workMode, /setTaskStatus|completeWorkPlan/);
+  assert.match(workMode, /completePlan/);
+  assert.match(workMode, /Complete selected work/);
+  assert.match(workMode, /Unselected Tasks stay open/);
+  assert.doesNotMatch(workMode, /setTaskStatus/);
 });
 
 test('Work list exposes the last unfinished garage-session outcome', async () => {

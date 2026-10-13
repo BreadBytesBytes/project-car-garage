@@ -57,7 +57,7 @@ type EntityNoteRow = {
   updated_at: string;
 };
 
-type WorkRecordDetailRow = {
+export type WorkRecordDetailRow = {
   record: WorkRecordRow;
   tasks: WorkRecordTaskRow[];
   parts: WorkRecordPartRow[];
@@ -65,7 +65,7 @@ type WorkRecordDetailRow = {
   attachments: AttachmentRow[];
 };
 
-function mapRecord(row: WorkRecordRow): WorkRecord {
+export function mapRecord(row: WorkRecordRow): WorkRecord {
   return {
     id: row.id as Uuid,
     vehicleId: row.vehicle_id as Uuid,
@@ -114,6 +114,16 @@ function mapNote(row: EntityNoteRow): EntityNote {
   };
 }
 
+export function mapWorkRecordDetail(row: WorkRecordDetailRow) {
+  return {
+    record: mapRecord(row.record),
+    tasks: row.tasks.map(mapTask),
+    parts: row.parts.map(mapPart),
+    notes: row.notes.map(mapNote),
+    attachments: row.attachments.map(mapAttachment),
+  };
+}
+
 function failure(error: { code?: string } | null): ServiceResult<never> {
   if (error?.code === '42501') {
     return serviceFailure('FORBIDDEN', 'You cannot access this history item.');
@@ -148,14 +158,7 @@ export class SupabaseHistoryService implements HistoryService {
       requested_work_record_id: workRecordId,
     });
     if (error || !data) return failure(error);
-    const row = data as WorkRecordDetailRow;
-    return serviceSuccess({
-      record: mapRecord(row.record),
-      tasks: row.tasks.map(mapTask),
-      parts: row.parts.map(mapPart),
-      notes: row.notes.map(mapNote),
-      attachments: row.attachments.map(mapAttachment),
-    });
+    return serviceSuccess(mapWorkRecordDetail(data as WorkRecordDetailRow));
   }
 
   async listNotes(entityType: HistoryEntityType, entityId: Uuid) {

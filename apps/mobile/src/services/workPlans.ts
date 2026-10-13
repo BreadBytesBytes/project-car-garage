@@ -2,6 +2,7 @@ import {
   evaluateWorkPlanReadiness,
   serviceFailure,
   serviceSuccess,
+  type CompleteWorkPlanInput,
   type CreateWorkPlanInput,
   type ServiceResult,
   type UtcTimestamp,
@@ -17,6 +18,7 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { mapTask } from './tasks.ts';
+import { mapWorkRecordDetail, type WorkRecordDetailRow } from './history.ts';
 
 type WorkPlanRow = {
   id: string;
@@ -43,6 +45,11 @@ export type WorkPlanDetailRow = {
   plan: WorkPlanRow;
   tasks: { task: Parameters<typeof mapTask>[0]; sequence: number }[];
   checklist: ChecklistRow[];
+  installable_parts?: {
+    vehicle_part_id: string;
+    part_name: string;
+    task_ids: string[];
+  }[];
 };
 
 function mapPlan(row: WorkPlanRow): WorkPlan {
@@ -81,6 +88,11 @@ export function mapWorkPlanDetail(row: WorkPlanDetailRow): WorkPlanDetail {
     plan: mapPlan(row.plan),
     tasks,
     checklist: row.checklist.map(mapChecklist),
+    installableParts: (row.installable_parts ?? []).map((part) => ({
+      vehiclePartId: part.vehicle_part_id as Uuid,
+      partName: part.part_name,
+      taskIds: part.task_ids as Uuid[],
+    })),
     readiness: evaluateWorkPlanReadiness(tasks),
   };
 }
@@ -173,6 +185,44 @@ export class SupabaseWorkPlanService implements WorkPlanService {
       requested_work_plan_id: workPlanId,
       session_outcome: outcome,
     });
+  }
+
+  async completePlan(workPlanId: Uuid, input: CompleteWorkPlanInput) {
+    if (
+      input.completedTaskIds.length < 1 ||
+      new Set(input.completedTaskIds).size !== input.completedTaskIds.length
+    ) {
+      return serviceFailure('VALIDATION', 'Choose completed Tasks.');
+    }
+    const partIds = input.installedVehiclePartIds ?? [];
+    if (new Set(partIds).size !== partIds.length) {
+      return serviceFailure('VALIDATION', 'Installed Parts must be unique.');
+    }
+    if (
+      input.mileage !== undefined &&
+      (!Number.isInteger(input.mileage) || input.mileage < 0)
+    ) {
+      return serviceFailure('VALIDATION', 'Mileage cannot be negative.');
+    }
+    if (
+      input.actualDurationMinutes !== undefined &&
+      (!Number.isInteger(input.actualDurationMinutes) ||
+        input.actualDurationMinutes < 0)
+    ) {
+      return serviceFailure('VALIDATION', 'Duration cannot be negative.');
+    }
+    const { data, error } = await this.client.rpc('complete_work_plan', {
+      requested_work_plan_id: workPlanId,
+      requested_completion_id: input.completionId,
+      completed_task_ids: [...input.completedTaskIds],
+      installed_vehicle_part_ids: [...partIds],
+      completion_mileage: input.mileage ?? null,
+      completion_notes: input.notes?.trim() || null,
+      completion_actual_duration_minutes: input.actualDurationMinutes ?? null,
+    });
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapWorkRecordDetail(data as WorkRecordDetailRow));
   }
 
   async addTask(workPlanId: Uuid, taskId: Uuid) {
