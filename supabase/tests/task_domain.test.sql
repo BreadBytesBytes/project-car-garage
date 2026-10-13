@@ -22,9 +22,21 @@ select '7bbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', id,
   2014, 'Subaru', 'BRZ', 'stock', 70000, 'mi'
 from public.garages where owner_id = '72222222-2222-4222-8222-222222222222';
 
+insert into public.parts (id, owner_id, name) values (
+  '73333333-3333-4333-8333-333333333333',
+  '71111111-1111-4111-8111-111111111111',
+  'Front brake pads'
+);
+insert into public.vehicle_parts (id, vehicle_id, part_id, status) values (
+  '74444444-4444-4444-8444-444444444444',
+  '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '73333333-3333-4333-8333-333333333333',
+  'ordered'
+);
+
 select extensions.policies_are('public', 'task_blockers', array['Owners can read task blockers'], 'Task blockers are owner-readable only');
 select extensions.policies_are('public', 'task_relations', array['Owners can read task relations'], 'Task relations are owner-readable only');
-select extensions.policies_are('public', 'task_part_requirements', array['Owners can read task part requirements'], 'Task part placeholders are owner-readable only');
+select extensions.policies_are('public', 'task_part_requirements', array['Owners can read task part requirements'], 'Task Part relationships are owner-readable only');
 
 set local role authenticated;
 set local request.jwt.claim.sub = '71111111-1111-4111-8111-111111111111';
@@ -99,9 +111,9 @@ select extensions.is(
 );
 select extensions.lives_ok($$select public.add_task_part_requirement(
   (select id from public.tasks where title = 'Replace front brake pads'),
-  '73333333-3333-4333-8333-333333333333', 'required'
-)$$, 'a required Part placeholder can be linked');
-select extensions.is((select count(*) from public.task_part_requirements), 1::bigint, 'the Part placeholder is retained');
+  '74444444-4444-4444-8444-444444444444', 'required'
+)$$, 'a required Vehicle Part can be linked');
+select extensions.is((select count(*) from public.task_part_requirements), 1::bigint, 'the Part relationship is retained');
 
 set local request.jwt.claim.sub = '72222222-2222-4222-8222-222222222222';
 select extensions.is((select count(*) from public.tasks), 0::bigint, 'another owner cannot read Tasks');

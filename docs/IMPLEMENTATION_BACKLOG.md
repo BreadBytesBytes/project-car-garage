@@ -324,11 +324,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-01 — Part / VehiclePart schema and lifecycle
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** Phase 2
 - **FR/AC:** FR-PART-001..006; AC-004
 - **Work:** Part identity + vehicle-specific state; Wanted/Researching/Ordered/Owned/Installed and optional terminal states; fitment scope/status; task relations; RLS.
 - **Tests:** lifecycle transition tests; part may exist without Task.
+- **Evidence (2026-10-13):** PartService checks pass; 37 linked Parts lifecycle/RLS checks and the full 367-check database suite pass; the linked migration and database lint are clean apart from two pre-existing unused-variable warnings.
 
 ### P3-02 — Parts screens and Ready-to-Install UX
 

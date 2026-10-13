@@ -16,6 +16,31 @@ select '8aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', id,
   2013, 'Scion', 'FR-S', 'stock', 80000, 'mi'
 from public.garages where owner_id = '81111111-1111-4111-8111-111111111111';
 
+insert into public.parts (id, owner_id, name) values
+  (
+    '85555555-5555-4555-8555-555555555555',
+    '81111111-1111-4111-8111-111111111111',
+    'Optional open-ended lug nuts'
+  ),
+  (
+    '86666666-6666-4666-8666-666666666666',
+    '81111111-1111-4111-8111-111111111111',
+    'Required extended wheel studs'
+  );
+insert into public.vehicle_parts (id, vehicle_id, part_id, status) values
+  (
+    '83333333-3333-4333-8333-333333333333',
+    '8aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '85555555-5555-4555-8555-555555555555',
+    'wanted'
+  ),
+  (
+    '84444444-4444-4444-8444-444444444444',
+    '8aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    '86666666-6666-4666-8666-666666666666',
+    'ordered'
+  );
+
 set local role authenticated;
 set local request.jwt.claim.sub = '81111111-1111-4111-8111-111111111111';
 select extensions.lives_ok($$select public.create_task(
@@ -98,7 +123,7 @@ select extensions.lives_ok($$select public.create_task(
 select extensions.lives_ok($$select public.add_task_part_requirement(
   (select id from public.tasks where title = 'Install wheel studs'),
   '83333333-3333-4333-8333-333333333333', 'optional'
-)$$, 'an optional Part placeholder is linked');
+)$$, 'an optional Vehicle Part is linked');
 select extensions.is(
   (select status from public.tasks where title = 'Install wheel studs'),
   'backlog'::text, 'an optional Part does not block readiness'
@@ -106,7 +131,7 @@ select extensions.is(
 select extensions.lives_ok($$select public.add_task_part_requirement(
   (select id from public.tasks where title = 'Install wheel studs'),
   '84444444-4444-4444-8444-444444444444', 'required'
-)$$, 'a required Part placeholder is linked');
+)$$, 'a required Vehicle Part is linked');
 select extensions.is(
   (select status from public.tasks where title = 'Install wheel studs'),
   'blocked'::text, 'an unconfirmed required Part blocks the Task'

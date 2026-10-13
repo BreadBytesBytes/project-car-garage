@@ -32,7 +32,7 @@ export type TaskBlockerType =
   | 'other';
 export type TaskRelationType =
   'blocks' | 'related' | 'same_access_area' | 'recommended_with';
-export type TaskPartRequirementType = 'required' | 'optional';
+export type TaskPartRequirementType = 'required' | 'optional' | 'related';
 export type TaskReadinessPartState =
   | 'unknown'
   | 'wanted'

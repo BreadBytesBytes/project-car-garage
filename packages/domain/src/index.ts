@@ -202,3 +202,4 @@ export type * from './attachment';
 export type * from './issue';
 export type * from './task';
 export type * from './workPlan';
+export type * from './part';
