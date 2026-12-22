@@ -179,6 +179,14 @@ export function installFixture(apiUrl, ids) {
   let accepted = false,
     feedback = null;
   let manualRoutine = null;
+  const aiSettings = {
+    mode: localStorage.getItem('acceptance-ai-mode') ?? 'on_demand',
+    configured: false,
+    monthlyBudgetUsd: 5,
+    projectRemainingUsd: 5,
+    ownReservedOrEstimatedUsd: 0,
+    model: null,
+  };
   const planDetail = () => ({
     plan,
     tasks: [
@@ -188,6 +196,8 @@ export function installFixture(apiUrl, ids) {
     checklist: [],
   });
   window.__acceptance = {
+    capture,
+    failAIModeSave: true,
     calls: [],
     failSave: true,
     opened: [],
@@ -228,6 +238,15 @@ export function installFixture(apiUrl, ids) {
         headers: { 'Content-Type': 'application/json' },
       });
     if (path.endsWith('/user')) data = user;
+    else if (path.endsWith('/get_ai_settings')) data = aiSettings;
+    else if (path.endsWith('/save_ai_mode')) {
+      if (window.__acceptance.failAIModeSave)
+        return response({ message: 'Synthetic save failure' }, 503);
+      aiSettings.mode = body.requested_mode;
+      localStorage.setItem('acceptance-ai-mode', aiSettings.mode);
+      data = aiSettings;
+    } else if (path.endsWith('/functions/v1/ai-gateway'))
+      data = { status: aiSettings.mode === 'off' ? 'off' : 'unconfigured' };
     else if (path.endsWith('/vehicles')) {
       const one = parsed.searchParams.get('id');
       data = one

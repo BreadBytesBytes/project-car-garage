@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 
 import { LocalAttachmentPreview } from '../components/QuickAddMedia';
+import InboxSuggestion from '../components/InboxSuggestion';
 import { supabase } from '../lib/supabase';
 import {
   localAttachmentStore,
@@ -278,11 +279,11 @@ function InboxCard({
       ) : null}
       {item.status === 'active' ? (
         <>
-          <Text style={styles.suggestion}>
-            {item.suggestedType
-              ? `Suggested destination: ${destinationLabel(item.suggestedType)} (advisory only)`
-              : 'Suggested destination: none yet — choose manually.'}
-          </Text>
+          <InboxSuggestion
+            key={JSON.stringify([item.id, item.rawText, item.savedUrl])}
+            text={item.rawText ?? ''}
+            savedUrl={item.savedUrl}
+          />
           <Text style={styles.actionLabel}>Classify as</Text>
           <View style={styles.destinationRow}>
             {destinations.map((destination) => (

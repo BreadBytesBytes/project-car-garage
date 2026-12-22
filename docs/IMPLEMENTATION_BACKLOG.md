@@ -14,7 +14,17 @@ Derived from `FUNCTIONAL_SPEC_V1.md`. This file defines the recommended build or
 - When a task materially changes an ADR or spec behavior, stop and record the proposed change before implementing it.
 - Follow the owner-testing cadence below: implement and verify a complete approved batch before requesting hands-on acceptance; individual tasks do not require owner acknowledgement.
 
-## Active delivery batch - Curated Knowledge and source-backed work
+## Active delivery batch - Phase 6 gateway and app validation
+
+**Owner direction (2026-12-22):** proceed to Phase 6, consolidate testing/validation for when the owner can test in the app, and push the existing changes to GitHub. Phase 4/5 physical acceptance remains pending independently and does not block this batch. No database resets or production changes are authorized.
+
+The first Phase 6 vertical slice covers P6-01, P6-02 and P6-07 together: server-enforced optional AI with a shared monthly estimate cap, rule-first advisory Inbox classification, Off/On-demand settings and an owner-only local validation checklist. Continue to P6-03..06 in the next slice; do not represent transcription or full Phase 6 acceptance as implemented by the gateway foundation. Provider credentials/model pricing and real iPhone acceptance remain separate external checks.
+
+**Git checkpoint:** the Phase 3-5 work is committed as `ddc7afb` and pushed to `phase5/knowledge-references`, with [draft PR #10](https://github.com/BreadBytesBytes/project-car-garage/pull/10). Phase 6 development uses `phase6/optional-ai`. No merge to main is implied.
+
+**Verified:** the first slice passes formatting/lint/strict types, 239 app tests, 1,007 local SQL assertions, all three concurrency checks, web/iOS Hermes exports and the expanded 390px browser flow. Both additive migrations and the authenticated Edge Function are deployed to development. All 1,007 development assertions were validated: the final 33 required a fresh temporary login after a connection authentication failure. The project policy stays disabled/unconfigured with a $5 USD monthly estimate cap; no paid provider calls were made. Physical owner checks remain pending. See [Phase 6 delivery and validation](PHASE_6_ACCEPTANCE.md).
+
+## Previous delivery batch - Curated Knowledge and source-backed work
 
 **Owner direction (2026-12-22):** finish P5-05..07 as one coherent batch with source-backed content, deterministic work suggestions, usability review and automated verification. Phase 6 and Future Ideas remain outside scope; no per-task owner acknowledgements are needed.
 
@@ -696,19 +706,21 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P6-01 — AI Gateway and server-side budget policy
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; live provider configuration pending
 - **Depends on:** Phase 5
 - **FR/AC:** FR-SET-003..005; Section 10; AC-011
 - **Work:** provider interface; permitted-operation registry; model/input/output limits; cache hook; usage/cost table; monthly cap; graceful fallback.
 - **Tests:** disabled mode; exhausted budget; provider error; no expensive silent fallback; **AC-011**.
+- **Delivery:** authenticated Edge Function, provider interface, classification-only operation registry, fixed configured model, UTF-8/output caps, owner-scoped stable cache, token/cost ledger and serialized project-wide reservations. Unknown charges retain their reserve; no automatic provider retry/fallback. No client secret or paid default model.
 
 ### P6-02 — Rule-first Inbox classification + optional AI fallback
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; live provider check pending
 - **Depends on:** P6-01, P2-05
 - **FR/AC:** FR-INBOX-006
 - **Work:** deterministic keyword/heuristic classifier; low-confidence optional AI structured output; advisory only.
 - **Tests:** obvious inputs never call AI; ambiguous output validated before display.
+- **Delivery:** intent rules run with zero network/model calls. Ambiguous captures offer an explicit text-sharing action with advisory, schema-checked results. No destination, diagnosis, Task or other garage state is changed by a suggestion.
 
 ### P6-03 — On-demand transcription
 
@@ -744,11 +756,12 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P6-07 — AI settings/usage/debug UI
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; owner acceptance pending
 - **Depends on:** P6-01
 - **FR/AC:** FR-SET-003..005, FR-SET-010
 - **Work:** Off/On-demand/Enhanced if enabled; usage estimate; private budget/debug controls.
 - **Tests:** toggles enforced server-side, not merely hidden client UI.
+- **Delivery:** More > Optional AI saves Off/On-demand on the server, shows project cap/remaining and own reserved/estimated usage, and retains failed selections. The old session-only AI flag is replaced by this authoritative settings link. More > Test the app consolidates owner checks, keeps physical acceptance explicit and saves reversible results per account on the device.
 
 ### P6-08 — Phase 6 acceptance/review
 

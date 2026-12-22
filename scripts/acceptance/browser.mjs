@@ -426,6 +426,91 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
       false,
     );
     await screenshot('maintenance-template-success');
+    await call('Page.navigate', { url: url + '/more' });
+    await until("document.body.innerText.includes('Test the app')");
+    await click('Optional AI');
+    await until("document.body.innerText.includes('Monthly project cap')");
+    await click('Off');
+    await click('Save AI mode');
+    await until("document.body.innerText.includes('selection is retained')");
+    assert.equal(
+      await evaluate("document.body.innerText.includes('Off (selected)')"),
+      true,
+    );
+    await evaluate('window.__acceptance.failAIModeSave=false');
+    await click('Save AI mode');
+    await until("document.body.innerText.includes('AI mode saved')");
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.filter(c=>c.path.endsWith('/save_ai_mode')).length",
+      ),
+      2,
+    );
+    await screenshot('ai-settings-success');
+    await call('Page.navigate', { url: url + '/inbox' });
+    await until("document.body.innerText.includes('Original Inbox research')");
+    assert.equal(
+      await evaluate("document.body.innerText.includes('rules; no AI call')"),
+      true,
+    );
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('/functions/'))",
+      ),
+      false,
+    );
+    await evaluate(
+      "window.__acceptance.capture.raw_text='Corner after the weekend';window.__acceptance.capture.saved_url=null",
+    );
+    await click('Refresh Garage Inbox');
+    await until("document.body.innerText.includes('Request AI suggestion')");
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('/functions/'))",
+      ),
+      false,
+    );
+    await click('Request AI suggestion');
+    await until("document.body.innerText.includes('AI is off')");
+    assert.equal(
+      await evaluate(
+        "document.body.innerText.includes('Corner after the weekend')",
+      ),
+      true,
+    );
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('process_inbox')||c.path.includes('create_task'))",
+      ),
+      false,
+    );
+    await screenshot('ai-inbox-success');
+    await call('Page.navigate', { url: url + '/validation' });
+    await until(
+      "document.body.innerText.includes('0 of 10 owner checks passed')",
+    );
+    await click('AI off leaves core usable: mark Passed');
+    await until(
+      "document.body.innerText.includes('1 of 10 owner checks passed')",
+    );
+    await click('AI off leaves core usable: mark Needs work');
+    await until(
+      "document.body.innerText.includes('0 of 10 owner checks passed')&&document.body.innerText.includes('Owner result: Needs work')",
+    );
+    await call('Page.navigate', { url: url + '/validation' });
+    await until("document.body.innerText.includes('Owner result: Needs work')");
+    await click('Core garage');
+    await until(
+      "document.body.innerText.includes('Capture and keyboard (iPhone)')",
+    );
+    assert.equal(
+      await evaluate(
+        "document.body.innerText.includes('Owner result: Passed')",
+      ),
+      false,
+      'browser never passes physical-device checks',
+    );
+    await screenshot('owner-validation-success');
     assert.deepEqual(await evaluate('window.__acceptance.unexpected'), []);
     assert.deepEqual(
       externalRequests,
@@ -451,6 +536,8 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
         'Knowledge work suggestions: source, deferred/rejected feedback, explicit same-payload retry, retained Task provenance',
         'Work Plan optional controls collapsed and empty suggestions omitted',
         'explicit manual source-template selection, same-ID lost-response retry, one routine and unknown history',
+        'AI settings failed-save retry, server Off fallback, zero-AI rule classification and unchanged Inbox capture',
+        'owner validation local persistence, corrected results and physical-device checks remain pending',
       ],
     };
   } catch (error) {

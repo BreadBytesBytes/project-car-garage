@@ -1,4 +1,9 @@
-import { Button, ButtonText, Screen, tokens } from '@project-car-garage/ui';
+import {
+  Button,
+  ButtonText,
+  FormScrollView,
+  tokens,
+} from '@project-car-garage/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -19,9 +24,17 @@ export default function MoreScreen() {
   }
 
   return (
-    <Screen>
+    <FormScrollView
+      contentContainerStyle={{ padding: 24, alignItems: 'center' }}
+    >
       <View style={styles.content}>
         <Text style={styles.email}>Signed in as {session?.user.email}</Text>
+        <Button tone="secondary" onPress={() => router.push('/validation')}>
+          <ButtonText>Test the app</ButtonText>
+        </Button>
+        <Button tone="secondary" onPress={() => router.push('/ai-settings')}>
+          <ButtonText>Optional AI</ButtonText>
+        </Button>
         <Button tone="secondary" onPress={() => router.push('/references')}>
           <ButtonText>Private References</ButtonText>
         </Button>
@@ -87,7 +100,7 @@ export default function MoreScreen() {
           <ButtonText style={styles.secondaryButtonText}>Sign out</ButtonText>
         </Button>
       </View>
-    </Screen>
+    </FormScrollView>
   );
 }
 
@@ -105,6 +118,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   content: {
+    gap: 12,
     maxWidth: 480,
     width: '100%',
   },

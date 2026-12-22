@@ -38,6 +38,7 @@ const report = {
     'database-tests',
     'completion-concurrency',
     'knowledge-concurrency',
+    'ai-concurrency',
     'ios-bundle',
     'browser-workflow',
   ].map((name) => ({ name, status: 'not-run' })),
@@ -54,6 +55,9 @@ await Promise.all(
     'reference-success.png',
     'knowledge-success.png',
     'knowledge-work-success.png',
+    'ai-settings-success.png',
+    'ai-inbox-success.png',
+    'owner-validation-success.png',
     'knowledge-source-success.png',
     'maintenance-template-success.png',
     'browser-failure.png',
@@ -198,6 +202,9 @@ try {
   );
   await step('knowledge-concurrency', () =>
     node(join(root, 'scripts', 'check-knowledge-concurrency.mjs')),
+  );
+  await step('ai-concurrency', () =>
+    node(join(root, 'scripts', 'check-ai-concurrency.mjs')),
   );
   await step('ios-bundle', () =>
     node(

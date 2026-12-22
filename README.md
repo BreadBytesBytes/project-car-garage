@@ -86,6 +86,12 @@ Run the universal web shell with `npm run web`, or verify its production bundle
 with `npm run export:web`. Never commit local `.env` files, database passwords,
 access tokens, or service-role keys.
 
+Open **More > Test the app** for the consolidated owner checklist when ready to
+test. **More > Optional AI** controls the server-saved Off/On-demand mode. The
+Phase 6 gateway starts unconfigured and core workflows remain usable without a
+provider. See [Phase 6 validation](docs/PHASE_6_ACCEPTANCE.md) for the current slice,
+safe server configuration and pending transcription/source-assistance work.
+
 ## Local Supabase
 
 Install a Docker-compatible container runtime, then run:

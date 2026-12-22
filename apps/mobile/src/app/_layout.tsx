@@ -38,6 +38,14 @@ function RootNavigator() {
           <Stack.Screen name="recover-account" />
         </Stack.Protected>
         <Stack.Protected guard={Boolean(session)}>
+          <Stack.Screen
+            name="validation"
+            options={{ headerShown: true, title: 'Test the app' }}
+          />
+          <Stack.Screen
+            name="ai-settings"
+            options={{ headerShown: true, title: 'Optional AI' }}
+          />
           <Stack.Screen name="(tabs)" />
           <Stack.Screen
             name="references/index"
