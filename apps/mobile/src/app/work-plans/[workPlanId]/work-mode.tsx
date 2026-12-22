@@ -4,14 +4,19 @@ import type {
   WorkPlanDetail,
   WorkSessionOutcome,
 } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  tokens,
+} from '@project-car-garage/ui';
 import { randomUUID } from 'expo-crypto';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -284,13 +289,17 @@ export default function WorkModeScreen() {
       params: {
         vehicleId: detail!.plan.vehicleId,
         workPlanId: detail!.plan.id,
+        ...(detail!.plan.eventId ? { eventId: detail!.plan.eventId } : {}),
         ...(foundSomething ? { source: 'found_something' } : {}),
       },
     });
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.container}>
+    <FormScrollView
+      contentContainerStyle={styles.content}
+      style={styles.container}
+    >
       <Text style={styles.eyebrow}>Garage session in progress</Text>
       <Text style={styles.title}>{detail.plan.title}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -493,7 +502,7 @@ export default function WorkModeScreen() {
           </ButtonText>
         </Button>
       </Section>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

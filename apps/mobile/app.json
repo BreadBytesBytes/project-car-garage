@@ -24,6 +24,14 @@
         }
       ],
       "expo-sqlite",
+      "expo-notifications",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Allow Project Car Garage to add and update calendar entries you choose.",
+          "remindersPermission": false
+        }
+      ],
       [
         "expo-audio",
         {

@@ -1,9 +1,8 @@
+import { FormScrollView } from '@project-car-garage/ui';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -69,10 +68,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
-    >
+    <FormScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Project Car Garage</Text>
       <Text style={styles.body}>
         {isSignUp ? 'Create your account' : 'Sign in to your garage'}
@@ -155,7 +151,7 @@ export default function SignInScreen() {
           <Text>Forgot password or need a new confirmation email?</Text>
         </Pressable>
       ) : null}
-    </KeyboardAvoidingView>
+    </FormScrollView>
   );
 }
 
@@ -166,7 +162,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },

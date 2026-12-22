@@ -9,8 +9,114 @@ Derived from `FUNCTIONAL_SPEC_V1.md`. This file defines the recommended build or
 - `Must` requirements define the V1 acceptance boundary.
 - Prefer vertical slices that can be demonstrated on a physical phone.
 - Add tests as each capability is built.
+- Prioritize usability alongside feature work: run P4-04A after maintenance completion and before Events; reuse its shared UI patterns in later slices. Phase 7 remains the final accessibility and usability regression pass.
 - AI/transcription are Phase 6; the application must already be useful before they are enabled.
 - When a task materially changes an ADR or spec behavior, stop and record the proposed change before implementing it.
+- Follow the owner-testing cadence below: implement and verify a complete approved batch before requesting hands-on acceptance; individual tasks do not require owner acknowledgement.
+
+## Active delivery batch - Curated Knowledge and source-backed work
+
+**Owner direction (2026-12-22):** finish P5-05..07 as one coherent batch with source-backed content, deterministic work suggestions, usability review and automated verification. Phase 6 and Future Ideas remain outside scope; no per-task owner acknowledgements are needed.
+
+**Implementation verified:** seven traceable claims, two manual Street/Track Day templates, source-backed existing-Task suggestions, contextual feedback, transactional acceptance/history snapshots, retry-safe routine creation and cleaner Work Plan controls. The full local command passes 224 app tests and 969 SQL assertions, both concurrency checks, web/iOS Hermes exports and the expanded 390px browser flow. All 969 assertions also pass in a clean disposable database and linked development. Disposable resources are cleaned up. The new read endpoints reject anonymous requests. No reset or production mutation was performed.
+
+**Content approved (2026-12-22):** the owner accepted the seven summaries with "I think it looks good." Guarded administrative review/publication is complete on development: 7 claims, 8 sources and 2 eligible manual templates; 5 High and 2 Moderate evidence labels. The post-publication full development suite passes all 969 assertions across 35 files. Applicability still governs what appears for each Vehicle. Physical iPhone/OS acceptance remains pending. See [the approved summaries and consolidated checklist](PHASE_5_ACCEPTANCE.md). Existing uncommitted work is preserved; no commit/push or hosted CI run is claimed.
+
+## Previous delivery batch - Knowledge and private References foundation
+
+**Owner direction (2026-12-22):** continue development in a coherent batch while
+the consolidated Phase 4 physical-device checks remain pending.
+
+Build P5-01 through P5-04 together: a separate curated Knowledge dataset and
+restricted review/version/publish path; owner-private References with Inbox,
+Vehicle and Task context; deterministic current-configuration applicability; and
+source/evidence/applicability UI with explicit Known Issue and conflict notices.
+Use existing shared controls and one clear save action. Validate ownership,
+retry/failure behavior, publication restrictions and S13/M50 versus FR-S matching.
+Apply tested migrations only to the already authorized linked development project,
+without resets or production changes. Provide one integrated owner test guide.
+
+P5-05's researched automotive seed content, P5-06 recommendations and P5-07's full
+Phase 5 acceptance follow in the next batch. Do not invent published technical
+claims to populate this batch. Phase 6 AI and Future Ideas remain outside scope.
+P4-08/09 OS checks and P4-10 physical acceptance remain pending independently.
+
+**Complete (2026-12-22):** P5-01..04 are implemented and deployed to the linked
+development project. All 206 app tests pass; all 918 database assertions pass locally
+and on development. The isolated browser and concurrent curation checks pass.
+Reference context deletion preserves content across hosted cascade ordering and
+validates its foreign keys at the transaction boundary. No reset, production
+mutation, new dependency, automotive seed publication or physical acceptance is claimed.
+See `docs/KNOWLEDGE_REFERENCES.md` for the combined walkthrough and contract.
+
+**Automation follow-up (owner request, 2026-12-22):** `npm run test:acceptance`
+passes the full local workflow: formatting/lint/types, 211 app tests, 918 database
+assertions, both concurrency checks, isolated web/iOS exports and the 390px
+References/Knowledge browser walkthrough including Task and Inbox context. Fresh
+local-database creation/migration and all 918 assertions were also verified in a
+separate disposable project, then its container/volume were removed. Generated
+folders are excluded from Metro watching, and the normal local server remains
+available on port 8082. CI is configured for PRs/main with report artifacts; no
+hosted run or physical iPhone acceptance is claimed. No linked database, production
+data or new dependencies were involved in this automation. See `docs/AUTOMATED_TESTS.md`.
+
+## Previous delivery batch — Phase 4 Event workflow
+
+**Owner direction (2026-12-21):** build larger, testable chunks and reduce the repeated
+clicks/acknowledgements needed to supervise development or use the app. This changes
+delivery cadence, not V1 scope or the requirement for explicit meaningful user actions.
+
+**Current state (2026-12-21):** P4-01..06 and P4-04A are implemented. P4-07..09
+are implemented, deployed to development and verified locally and on development.
+P4-08/09 physical OS integration acceptance remains pending. P4-10 integration review
+and the consolidated walkthrough are prepared; physical-device acceptance remains pending.
+All existing uncommitted work is preserved. See `docs/PHASE_4_ACCEPTANCE.md`.
+
+**Baseline recheck (2026-12-21):** `npm run check` passes all 178 app tests,
+formatting and strict typechecking. Lint reports no errors and three warnings:
+the intentional preparation retry dependency and duplicate Task type imports in
+the domain entry point. The last database evidence remains 804 local assertions
+and the linked-development runs recorded under P4-06; no database, browser or
+physical-device verification was repeated during this planning review. No app
+features, database schema or remote data changed in this review.
+
+| Order | Work within this batch                                                         | Owner-visible result                                                                         |
+| ----- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| 1     | Recheck the existing baseline and preserve its local work.                     | A stable starting point without losing existing changes.                                     |
+| 2     | P4-07: Event Day, contextual capture and transactional Event completion/usage. | Prepare → use the Event checklist → record observations → complete → see maintenance update. |
+| 3     | P4-08: notification presets, contextual permission and deep links.             | Reminders open the relevant record; denial leaves core workflows usable.                     |
+| 4     | P4-09: user-triggered calendar actions for Events and dated Work Plans.        | Add/update calendar entries deliberately, with graceful permission handling.                 |
+| 5     | P4-10: integration, interaction-friction review and acceptance preparation.    | One coherent build and one consolidated owner test session.                                  |
+
+Apply the existing shared UI patterns during implementation. The friction review
+covers Event preparation/day and the connected capture/planner/completion paths:
+
+- Checklist status can be changed/undone from the list without opening a full editor
+  for each ordinary toggle; title/timing editing remains available separately.
+- An ordinary save has one clear action and passive feedback, without a second
+  success acknowledgement. Failures retain entries and display an actionable error.
+- Carry confirmed Vehicle/Event/Work context forward instead of making the owner
+  repeatedly choose it. Keep optional detail collapsed and omit repeated empty panels.
+- Task selection and Event-blocker selection are explicit user actions; selecting a
+  blocker is itself its confirmation, without an additional acknowledgement dialog.
+- Keep controlled deletion, history-changing completion, and contextual OS permission
+  decisions deliberate. Fewer clicks must not auto-create records or infer facts.
+
+**Execution:** proceed between P4-07, P4-08 and P4-09 without per-task "continue"
+requests or device acceptance gates. Keep focused task-level changes, tests and review.
+If an external/device prerequisite blocks one integration, finish independent work
+and report that limitation together at handoff; never label a blocked integration done.
+Existing development-project authorization does not permit a reset or production changes.
+
+**Handoff:** run applicable formatting/lint/typecheck/tests, database ownership/retry
+checks and browser/integration checks, then provide one walkthrough covering Event
+creation/preparation, Event Day capture, completion/maintenance, reminders/deep links
+and calendar actions. Consolidate the outstanding keyboard, physical media, permissions,
+VoiceOver/larger-text and usability checks into that session. Keep P4-10 physical
+acceptance pending until device results are recorded.
+
+**Boundary:** the next owner checkpoint is this Phase 4 batch handoff. Phase 5
+Knowledge, Phase 6 AI/transcription and Future Ideas are outside this batch.
 
 ## Status vocabulary
 
@@ -379,25 +485,28 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P3-07 — Vehicle History timeline
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-05, P3-06
 - **FR/AC:** FR-HIST-001..010
 - **Work:** meaningful timeline; filters; Work/Issue/Part/config changes; no low-value audit noise; correction operation.
 - **Tests:** timeline order; correction preserves valid relationships.
+- **Evidence (2026-10-14):** Owner-scoped meaningful timeline, type filters, configuration snapshots, Work Record media detail and audited descriptive corrections pass the app/database suites. The user reported the mobile walkthrough looked good and explicitly confirmed the shared keyboard-scrolling fix on iPhone. Detailed scope and verification are recorded in `PHASE_3_ACCEPTANCE.md`.
 
 ### P3-08 — Deterministic global search v1
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-05
 - **FR/AC:** FR-NAV-003, FR-NAV-004, FR-HIST-008; AC-013
 - **Work:** PostgreSQL search over available Vehicles/Issues/Tasks/Work Plans/Parts/part numbers/records/notes/URLs; vehicle-scoped search.
 - **Tests:** **AC-013** for currently implemented entity types.
+- **Evidence (2026-10-14):** RLS-protected PostgreSQL full-text/literal search covers existing Vehicles, Issues, Tasks, Work Plans, Parts/part numbers, Work Records and historical snapshots, configuration history, notes/available transcripts, and saved URLs. Vehicle scope, garage broadening, deterministic ordering, result limits, processed capture reopening, and owner isolation pass locally and on the linked development project. Future-entity coverage remains scoped to its own phases.
 
 ### P3-09 — Phase 3 acceptance/review
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P3-01..08
 - **Work:** run AC-003, AC-004, AC-005, AC-010 partial, AC-013 partial, AC-014; security/retry review.
+- **Evidence (2026-10-14):** Scoped acceptance and focused review are recorded in `PHASE_3_ACCEPTANCE.md`. Fixed delayed Work Mode media linking/Issue conversion, voice retry/replay, competing Work Plan completions for one Vehicle, and controlled Vehicle deletion with Work Plan/Issue relationships. Formatting, lint, strict typecheck, 114 app tests, 548 local and linked pgTAP assertions, a real local two-session completion check, repair backfill checks, targeted secret scan, and production web export pass. Application database lint retains two pre-existing unused-variable warnings. Phase 4 Maintenance/Event hooks and Phase 6 new transcription are explicit deferrals; physical Android and adverse-device/network cases remain for the later acceptance pass.
 
 ---
 
@@ -407,81 +516,108 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P4-01 — Maintenance rule/instance schema and calculation engine
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** Phase 3
 - **FR/AC:** FR-MAINT-001..012
 - **Work:** origin/source/version; mileage/time/event/manual/combined triggers; component scope; unknown/current/due states; deterministic calculator.
 - **Tests:** interval boundaries; combined trigger; unknown ≠ overdue.
+- **Evidence:** versioned origin/source/schedule snapshots; owner-isolated rules and instances; transactional rule creation; deterministic mileage/time/completed-Event/manual/combined calculation and current-component applicability. All 131 app tests and 585 database assertions pass locally and against linked development; formatting/lint/typecheck/web export pass. Migration applied to linked development without reset. See `docs/MAINTENANCE_ENGINE.md` for semantics and the P4-02/P4-03/P4-04/P4-07 integration boundaries.
 
 ### P4-02 — Maintenance baseline and previous-service flow
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P4-01, P1-06
 - **FR/AC:** FR-MAINT-003..004
 - **Work:** upgrade Phase 1 baseline into real rules/instances; record previous service; personalized interval override preserving source recommendation.
 - **Tests:** baseline recalculation.
+- **Evidence:** Vehicle baseline forms; existing classifications backfilled into linked manual routines without invented intervals; timezone-correct partial previous-service entry; explicit unknown/attention/not-applicable behavior; transactional pending-instance replacement with stale-edit rejection; interval overrides and source-schedule restoration preserving provenance. All 140 app tests pass; all 629 database assertions pass locally and against linked development; formatting/lint/typecheck/web export pass. Development migration applied without reset. Physical iPhone smoke steps are in `docs/MAINTENANCE_ENGINE.md` and remain to be confirmed on device.
 
 ### P4-03 — Maintenance UI + Why view + inspection outcomes
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P4-01
 - **FR/AC:** FR-MAINT-009..011
 - **Work:** due/upcoming/current/unknown presentation; Why source/schedule/last completion; Good/Monitor/Needs Attention inspection results.
 - **Tests:** source displayed; Needs Attention can offer Issue creation without auto-diagnosis.
+- **Evidence:** Vehicle Maintenance status groups and explicit upcoming view window; per-item Why source/version/original schedule/last service/applicability/reasons; distinct manual Service/Inspection creation; immutable owner-isolated Good/Monitor/Needs Attention observations; retained retry IDs and stale-edit protection; editable owner-checked Issue prefill only creates on explicit Create Issue. Observations do not complete maintenance or reset intervals (P4-04). All 146 app tests and formatting/lint/typecheck/web export pass; all 653 database assertions pass locally and against linked development. Development migration applied without reset. See `docs/MAINTENANCE_ENGINE.md` for the pending physical-device smoke test.
 
 ### P4-04 — Complete Maintenance → WorkRecord → next instance
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P4-01, P3-05
 - **FR/AC:** FR-MAINT-010
 - **Work:** server-side completion; WorkRecord; next instance calculation; Parts/consumables attachment.
 - **Tests:** repeated interval generation.
+- **Evidence:** owner-checked transactional completion creates one standalone Work Record and next pending instance with confirmed UTC/date/mileage/unit anchors; selected Owned Parts become Installed with lifecycle/history links; consumables remain ordinary work notes. Fresh inspection outcomes preserve Needs Attention for explicit Issue review without creating/resolving Issues. Exact retry payloads survive audited Work Record corrections; stale instances, components, mileage/units, cross-Vehicle Parts, and cross-operation request reuse are rejected. Historical schedule/source snapshots remain visible. All 150 app tests pass; all 704 database assertions pass locally and against linked development. Formatting/lint/typecheck/web export and iOS bundle checks pass. Two-session local completion/retry checks pass. Migration applied to development without reset; no new database lint warnings. See `docs/MAINTENANCE_ENGINE.md` for contracts and pending P4-04 iPhone smoke steps. Next: P4-04A usability checkpoint before Events.
+
+### P4-04A — Core mobile usability and action hierarchy
+
+- **Status:** DONE
+- **Depends on:** P4-03, P4-04
+- **FR/AC:** FR-HOME-001, FR-HOME-005..008; FR-INBOX-002..004; FR-NAV-006, FR-NAV-008..009; NFR-001, NFR-007
+- **Priority / order:** complete immediately after P4-04, before P4-05. Owner iPhone feedback on 2026-10-15: screens feel crowded with empty sections, and Save is difficult to distinguish from other actions using the same color.
+- **Work:**
+  - Review Garage/Vehicle Overview, Maintenance/baseline/completion, Quick Add, and Issue/Task/Part/Work Plan forms on iPhone with both sparse and populated data.
+  - Establish consistent primary Save/Create/Complete, secondary navigation/edit, selection, and destructive action treatments in the existing gluestack-based `packages/ui` components/tokens. Use labels, placement, and visual weight as well as color; make the primary action easy to find and reach with the keyboard open.
+  - Reduce repeated empty cards, placeholder counters, and always-visible optional detail. Keep the spec-required Vehicle Overview sections discoverable, with compact empty summaries and a useful next action; keep unknown facts and source/Why details available.
+  - Simplify common capture/edit paths with progressive disclosure and existing confirmed context. Preserve explicit save/completion/Issue creation, validation, draft retention, and native Back/Cancel behavior.
+- **Tests/checks:** focused screen tests for changed action/empty-state behavior; format/lint/typecheck/tests; physical iPhone walkthrough of capture → save, inspection → review Issue, and maintenance completion, including long forms, keyboard visibility, contrast, labels, and touch targets.
+- **Done when:** primary actions are clearly distinct and reachable; sparse screens have useful next steps without repeated empty panels; common flows are easy to follow on iPhone; regression checks pass and device evidence is recorded. New feature screens reuse these patterns; P7-05 verifies accessibility and usability across the finished app.
+- **Evidence:** shared gluestack Button tones distinguish primary, secondary, selection and destructive actions; controlled disclosures retain optional form fields, reveal them on validation errors and dismiss the keyboard before collapsing a focused field. Core creation/maintenance forms, Quick Add, Vehicle Overview/settings, Garage cards, media controls and Work Record correction adopt these patterns. Required summaries, Vehicle Parts access and explicit save/delete/Issue review behavior remain. All 158 tests, formatting, lint, strict typechecking and web export pass; iOS manifest/bundle return HTTP 200. Owner accepted the improvement (“Looks better, continue.”) on 2026-10-15, clearing this checkpoint for Events. The full VoiceOver/larger-text device matrix remains unconfirmed for P7-05; no broader device evidence is implied. See `docs/CORE_UI_USABILITY.md`.
 
 ### P4-05 — Event schema + EventTemplate system
 
-- **Status:** TODO
-- **Depends on:** Phase 3
+- **Status:** DONE
+- **Depends on:** Phase 3, P4-04A (usability checkpoint)
 - **FR/AC:** FR-EVT-001..006; AC-006
 - **Work:** event types, venue, URL, status, templates/checklist, phased target buckets, blocker confirmation.
 - **Tests:** Event URL preserved; late-created event collapses phases appropriately.
+- **Evidence (2026-10-15):** owned Events and versioned template snapshots, editable phased checklists, saved URLs, reversible cancellation and explicit Event-specific Task blocker confirmation. Events/Vehicle creation and Garage upcoming summaries use the shared mobile UI patterns; retries retain IDs/inputs and stale edits are rejected. Task/Inbox Event context is owner/Vehicle validated; controlled Vehicle deletion preserves capture content. All 163 app tests and 770 database assertions pass locally and against linked development; formatting/lint/typecheck, web export and iOS bundle checks pass. Migration applied to development without reset. Physical iPhone checks remain pending in `docs/EVENTS_FOUNDATION.md`. Combined preparation is P4-06; completion/usage is P4-07; calendar acceptance for AC-006 remains P4-09.
+
+- **Create/date usability follow-up:** owner reported an apparently inactive Create Event action and requested calendar selection. Creation now shows specific validation/save errors beside its action, scrolls feedback into view, and handles request-ID failures visibly. Creation and editing share a date-only calendar picker. All 167 app tests pass; an isolated Edge walkthrough validates desktop/mobile navigation, picker selection, visible errors and safe retry with mocked responses. No database change. See `docs/EVENTS_FOUNDATION.md` for local web/iPhone testing.
 
 ### P4-06 — Event preparation engine
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P4-01, P4-05, P2-10, P3-04
 - **FR/AC:** FR-EVT-003..007
 - **Work:** combine template, maintenance, open Issues/Tasks, Parts, blockers; no AI; Plan Remaining Prep passes Event context to planner.
 - **Tests:** user-confirmed blocker behavior; completed recent maintenance is not redundantly required.
+- **Evidence (2026-10-15):** deterministic preparation combines the existing checklist, current due maintenance/reasons/source, open observations/Tasks and owned/ordered Parts without duplicating source records or inferring blockers. Unknown history remains unknown; completed/current maintenance is excluded and completed confirmed Tasks clear the unresolved count. Collapsed review groups omit empty/zero summaries. Plan Remaining Prep inherits the owned Event/Vehicle, requires explicit Task selection and transactionally persists the Event link; ordinary creation remains compatible. Existing recommendations/feedback use Event-specific relevance with a historical Vehicle-scope guard; Work Mode Quick Add retains Event context. All 178 app tests and 804 local database assertions pass; linked development passed its full 800-assertion suite, then all 100 affected Event/template/planner assertions after the final private clock guard. Formatting/lint/typecheck, web export and iOS bundle checks pass. The isolated Edge walkthrough covers review, planning, persisted links, Quick Add context and blocker recalculation. Development migrations applied without reset or production changes. Physical iPhone acceptance remains pending; Work Plan creation retains its existing uncertain-response retry limitation. See `docs/EVENT_PREPARATION.md`. Next: P4-07.
 
 ### P4-07 — Event Day and event completion
 
-- **Status:** TODO
+- **Status:** DONE — implementation and development validation complete; physical acceptance tracked in P4-10
 - **Depends on:** P4-05
 - **FR/AC:** FR-EVT-009..011; AC-007
-- **Work:** simplified checklist; Quick Add context; text/voice/photo observations; usage record on completion.
+- **Work:** simplified checklist with direct reversible status toggles; Quick Add context; text/voice/photo observations; usage record on completion. Reuse confirmed context and keep one clear completion action with retained failure inputs.
 - **Tests:** completion increments event count and can trigger maintenance due; **AC-007**.
+- **Evidence (2026-12-21):** direct reversible checklist updates, contextual text/photo/voice capture review, transactional/idempotent usage and preserved historical URLs. Only actual completed motorsport participation feeds maintenance; no mileage or Task completion is invented. Owner isolation/retry assertions and AC-007 service/domain test pass. Migration applied to linked development; all 863 database assertions pass there, including all 38 completion assertions. See the consolidated evidence and pending device checks in `docs/PHASE_4_ACCEPTANCE.md`.
 
 ### P4-08 — Notifications and deep links
 
-- **Status:** TODO
+- **Status:** IN PROGRESS — implementation and development validation complete; physical notification delivery/tap acceptance pending
 - **Depends on:** P4-01, P4-05
 - **FR/AC:** FR-SET-002; FR-NAV-005; External Integrations 13.4
 - **Work:** contextual permission; presets; maintenance/event/work reminders; taps open target route.
 - **Tests:** permission denied gracefully; deep-link route test.
+- **Evidence (2026-12-21):** owner-scoped presets/category settings, explicit per-device local opt-in, deterministic bounded reminders and owner-validated record routes. Duplicate refreshes serialize; changes cancel/reschedule, failed source reads retain reminders, Off/disable/sign-out clear owned schedules. Migration applied to linked development; all 21 account-timezone/ownership/preferences assertions pass there within the full 863-assertion suite. Anonymous Data API calls correctly return 401/42501. Native OS delivery/tap acceptance remains pending.
 
 ### P4-09 — Device calendar actions
 
-- **Status:** TODO
+- **Status:** IN PROGRESS — implementation and automated/browser checks complete; physical native acceptance pending
 - **Depends on:** P4-05, P2-09
 - **FR/AC:** FR-EVT-008; AC-006
 - **Work:** user-triggered Add to Calendar for Event and dated Work Plan; contextual calendar permission.
 - **Tests:** denied permission; successful create/update behavior as supported.
+- **Evidence (2026-12-21):** Events and dated Work Plans expose explicit calendar actions. iOS returned IDs persist per owner/device for later explicit updates; denied/canceled/missing/uncertain saves retain garage data. Android form results without IDs report opened, with no false save/update claim. Web exports all-day ICS with stable UID and retained URL; an actual browser download passes. Expo SDK 57 calendar requires a native development build, not Expo Go; no physical/calendar build acceptance is claimed.
 
 ### P4-10 — Phase 4 acceptance/review
 
-- **Status:** TODO
-- **Depends on:** P4-01..09
-- **Work:** execute AC-006 and AC-007; test notification fatigue basics; physical Event Day flow.
+- **Status:** IN PROGRESS — automated integration and development validation complete; physical acceptance pending
+- **Depends on:** P4-01..09, including P4-04A
+- **Work:** execute AC-006 and AC-007; test notification fatigue basics; review/fix interaction friction across the connected Event/capture/planner/completion paths; prepare one consolidated owner walkthrough including physical Event Day and OS integration checks. Automated verification runs throughout P4-07..09; physical acceptance is recorded here rather than requested after every task.
+- **Evidence (2026-12-21):** 195 app tests and 863 local database assertions pass, along with formatting, lint, strict typechecks, web export and iOS Hermes bundle export. The isolated mobile-width Edge walkthrough covers preparation/planning, direct Event Day toggles, inherited capture context, one completion action, saved notes, post-Event checklist, preferences and actual ICS download. After restoration, the linked development project became ACTIVE_HEALTHY; preview confirmed only the two new migrations, both applied successfully, and all 863 database assertions across 31 files passed. Anonymous notification RPC requests are rejected correctly. Local and linked development SQL lint have no new function issues; the same three pre-existing warnings remain. One owner checklist and recorded deployment commands are in `docs/PHASE_4_ACCEPTANCE.md`. No reset, production changes, physical acceptance or merge/commit is claimed.
 
 ---
 
@@ -491,57 +627,66 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P5-01 — Knowledge schema and admin/seed path
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** Phase 4
 - **FR/AC:** FR-KNOW-001..012; AC-009
 - **Work:** KnowledgeSource, KnowledgeClaim, claim-source relations, applicability, evidence label, review/version/retire status; separate product dataset from user garage data.
 - **Tests:** user cannot promote private reference into published knowledge through normal client path.
+- **Evidence (2026-12-22):** separate Product Knowledge tables, authenticated published/retired reads and restricted service-role/admin curation. Draft → Review → Published → version/retire path enforces sources, applicability, review notes and authoritative support for High/safety-critical content. Published content/provenance is immutable; new versions reset review. Contradictory citations are retained, AI is not an evidence-source type, and concurrent metadata edits serialize against review. SQL/client privilege and local concurrent-session checks pass. No automotive claims are seeded. See `docs/KNOWLEDGE_REFERENCES.md`.
 
 ### P5-02 — Private References / Research integration
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P2-03, P5-01
 - **FR/AC:** FR-KNOW-009, FR-INBOX-010; AC-014
 - **Work:** save forum/product/video/technical URLs privately; attach to vehicle/task/research; reopen originals.
 - **Tests:** private by RLS; URLs survive history/context changes.
+- **Evidence (2026-12-22):** private Reference create/search/detail/edit/archive/restore, inherited Vehicle/Task/Inbox context, retained URLs and original capture links. Inbox Research saves and marks its source processed atomically; legacy Research captures are retained. Stable IDs preserve unchanged retries and revisions reject stale edits. RLS/RPC tests reject cross-owner linkage/access. Hosted cascade-order regression is fixed with commit-checked context foreign keys; Vehicle/Task deletion clears links and preserves content, with explicit end-of-transaction integrity assertions. Browser flow and all local/development tests pass.
 
 ### P5-03 — Applicability resolver
 
-- **Status:** TODO
+- **Status:** DONE
 - **Depends on:** P5-01, P1-04
 - **FR/AC:** FR-KNOW-006; FR-MAINT-008; AC-008
 - **Work:** exact/likely/related applicability across platform/chassis/engine/transmission/modification/usage.
 - **Tests:** S13/M50 receives M50 claim independently of S13 claim; stock FR-S does not receive M50 claim.
+- **Evidence (2026-12-22):** deterministic grouped conditions across recorded platform/current chassis/engine/transmission, installed modifications and usage. Conditions within a group are AND; groups are alternatives, with declared Exact/Likely/Related specificity separate from evidence. Required unknowns, old components and planned modifications do not match; no VIN inference or fuzzy-family guessing. AC-008 domain and mobile-width browser checks pass for S13/M50 independence and FR-S exclusion.
 
 ### P5-04 — Knowledge UI and evidence presentation
 
-- **Status:** TODO
+- **Status:** DONE — implementation/automated acceptance complete; physical review remains P5-07
 - **Depends on:** P5-01, P5-03
 - **FR/AC:** FR-KNOW-002..008; AC-009
 - **Work:** evidence label; applicability; original sources; Known Issue disclaimer; conflicting evidence presentation; contextual references.
 - **Tests:** **AC-009**; AI is not listed as evidence.
+- **Evidence (2026-12-22):** core Knowledge navigation replaces the experimental placeholder; searchable catalogue and claim detail show shared readable evidence/applicability labels, supporting/contradictory original sources, review/version/retirement state and explicit Known Issue/safety notices. Vehicle configuration and Task research expose contextual entry points. Empty states explain the next action without fabricated claims. AC-009 screen/browser checks, all 206 app tests, 918 local and development database assertions, web export and iOS Hermes export pass. New endpoints reject anonymous Data API requests. Existing three database lint warnings remain; no new function issues. Physical checks and P5-05..07 remain pending; one consolidated walkthrough is in `docs/KNOWLEDGE_REFERENCES.md`.
 
 ### P5-05 — Seed curated V1 dataset
 
-- **Status:** TODO
+- **Status:** DONE - owner-approved claims published to development; physical acceptance remains P5-07
 - **Depends on:** P5-01
 - **Related:** Appendix C
 - **Work:** small traceable dataset for 2013 FR-S/BRZ/FA20; Street + Track Day templates; Autocross template; S13/M50 applicability test content; wheel/hub/brakes, suspension/alignment, fluids relationships.
 - **Tests:** every published claim has source and applicability; community claims labeled appropriately.
+- **Evidence (2026-12-22):** Seven claims were prepared as Unverified Drafts with eight traceable sources, grouped applicability and source/reuse notes, then published after the owner approved their content and evidence labels. Both manual Street/Track Day templates are active on development; current components and recorded usage are checked before selection and again before Save. Template versions inherit into draft claim versions. The existing Autocross checklist is reused unchanged. Source verification does not fabricate the required human review. See `docs/PHASE_5_ACCEPTANCE.md` for the concrete content review.
+
+- **Publication (2026-12-22):** owner approval is recorded in the seven claim reviews. Exact catalogue/provenance checks preceded one atomic development publication; 7 reviewed claims and 2 template records are active. No operational work or schedule was auto-created.
 
 ### P5-06 — Knowledge-aware deterministic recommendations
 
-- **Status:** TODO
+- **Status:** DONE - implementation/automated acceptance; approved catalogue active on development
 - **Depends on:** P5-03, P2-10
 - **FR/AC:** Section 9; FR-KNOW-011
 - **Work:** knowledge can contribute a reason/candidate but never auto-create Task/Maintenance; source link preserved.
 - **Tests:** recommendation requires user action to become stateful work.
+- **Evidence (2026-12-22):** Curated work-area relationships enrich existing Task candidates through the established deterministic engine. Confirmed work always ranks above Knowledge-only candidates, weights are configurable, and the three-suggestion cap is preserved. Retired/unverified/mismatched claims are filtered, feedback is owner/context scoped, and explicit acceptance snapshots citations transactionally with plan membership. Task details and completed Work Records retain claim versions and original URLs. Completed plans reject new work, and exact retries cannot rewrite accepted source sets. No Task/routine/Event blocker is auto-created and no LLM is called. SQL/RLS and browser checks pass.
 
 ### P5-07 — Phase 5 acceptance/review
 
-- **Status:** TODO
+- **Status:** IN PROGRESS - source approval/publication and automated review complete; physical evidence pending
 - **Depends on:** P5-01..06
 - **Work:** execute AC-008 and AC-009; source/licensing review of seed data.
+- **Evidence (2026-12-22):** The full local acceptance command passes 224 app tests, formatting/lint/types, 969 SQL assertions across 35 files, both concurrency checks, web/iOS Hermes exports and the expanded 390px browser workflow. A separate fresh database passes all 969 assertions and is cleaned up. The six migrations are applied to linked development, where all 969 assertions pass; anonymous new read endpoints are denied. Work Plan optional pickers are collapsed, empty suggestion panels omitted, and secondary controls use secondary tones. Routine creation retries use a stable request ID and preserve one instance; changed payloads report a reload conflict. Physical/VoiceOver/OS acceptance remains pending; owner-approved seed publication is complete; no signed native build, commit/push or hosted CI run is claimed.
 
 ---
 
@@ -654,7 +799,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 - **Status:** TODO
 - **Depends on:** feature-complete UI
 - **FR/AC:** FR-NAV-009; NFR-007
-- **Work:** touch targets, screen-reader labels, contrast, dynamic text where practical, status not color-only, Work/Event mode usability.
+- **Work:** touch targets, screen-reader labels, contrast, dynamic text where practical, status not color-only, Work/Event mode usability. Recheck P4-04A action hierarchy, compact empty states, and keyboard-accessible primary actions across all later feature screens.
 - **Tests:** accessibility inspection on primary journeys.
 
 ### P7-06 — Permissions/privacy/security pass
@@ -699,7 +844,9 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 # Recommended Codex task sequence
 
-Do **not** ask Codex to build all phases at once. Suggested prompt granularity:
+Build coherent batches within a phase; the active batch above takes precedence over
+the starter examples below. Keep implementation steps focused without requiring a
+separate owner handoff for each one. Suggested initial granularity:
 
 1. P0-01 + P0-02 only.
 2. P0-03 through P0-06.
@@ -707,9 +854,13 @@ Do **not** ask Codex to build all phases at once. Suggested prompt granularity:
 4. P1-01 + P1-02 — first vertical slice / AC-001.
 5. Remaining Phase 1 in 2–3 focused tasks.
 6. Phase 2 in focused feature slices.
-7. Continue phase by phase, requiring a review checkpoint at each phase exit.
+7. Continue phase by phase with an integrated review/owner-testing checkpoint at the agreed batch boundary.
 
-For every Codex task, include: “Read `AGENTS.md`, the task entry in `docs/IMPLEMENTATION_BACKLOG.md`, and the referenced FR/AC in `docs/FUNCTIONAL_SPEC_V1.md`. Do not implement later backlog tasks.”
+For each delivery batch, include: “Read `AGENTS.md`, the active batch and task entries
+in `docs/IMPLEMENTATION_BACKLOG.md`, and the referenced FR/AC in
+`docs/FUNCTIONAL_SPEC_V1.md`. Implement and verify the agreed batch with focused
+task-level changes. Continue within the batch without requiring owner acknowledgements;
+provide one consolidated test handoff. Do not implement outside the batch.”
 
 # First Codex planning prompt
 

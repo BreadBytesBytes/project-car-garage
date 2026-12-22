@@ -42,6 +42,7 @@ test('Work Mode keeps controls large and unfinished work open', async () => {
   assert.match(workMode, /Add note, photo or voice/);
   assert.match(workMode, /Found Something/);
   assert.match(workMode, /workPlanId: detail!\.plan\.id/);
+  assert.match(workMode, /eventId: detail!\.plan\.eventId/);
   assert.match(workMode, /source: 'found_something'/);
   assert.match(quickAdd, /source === 'found_something'/);
   assert.match(workMode, /finish\('partial'\)/);

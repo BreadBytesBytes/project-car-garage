@@ -40,10 +40,13 @@ select extensions.policies_are('public', 'task_part_requirements', array['Owners
 
 set local role authenticated;
 set local request.jwt.claim.sub = '71111111-1111-4111-8111-111111111111';
+select public.create_event('7ddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Task context Event', 'track_day', current_date);
 select extensions.lives_ok($$select public.create_task(
   '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Replace front brake pads',
   task_priority => 'urgent', task_duration_bucket => '1_to_2_hours',
-  task_tools_supplies => array['Jack stands', 'Brake cleaner']
+  task_tools_supplies => array['Jack stands', 'Brake cleaner'],
+  requested_event_id => '7ddddddd-dddd-4ddd-8ddd-dddddddddddd'
 )$$, 'the owner creates a structured Task');
 select extensions.lives_ok($$select public.create_task(
   '7aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Flush brake fluid',

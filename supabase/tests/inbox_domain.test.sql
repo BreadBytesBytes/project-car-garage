@@ -60,6 +60,8 @@ select throws_ok(
 
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select public.create_event('dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Capture context Event', 'other', current_date);
 
 select lives_ok(
   $$select public.capture_inbox_item(
@@ -85,7 +87,7 @@ select lives_ok(
     capture_saved_url => 'https://example.com/reference',
     capture_attachment_ids => array['ffffffff-ffff-4fff-8fff-ffffffffffff'::uuid]
   )$$,
-  'URL and attachment references can be captured with a future Event context ID'
+  'URL and attachment references can be captured with owned Event context'
 );
 select results_eq(
   $$select saved_url, event_id, work_plan_id, cardinality(attachment_ids)

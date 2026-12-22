@@ -16,6 +16,7 @@ import {
   type WorkSessionOutcome,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { requestReminderRefresh } from './reminderRefresh.ts';
 
 import { mapTask } from './tasks.ts';
 import { mapWorkRecordDetail, type WorkRecordDetailRow } from './history.ts';
@@ -23,6 +24,7 @@ import { mapWorkRecordDetail, type WorkRecordDetailRow } from './history.ts';
 type WorkPlanRow = {
   id: string;
   vehicle_id: string;
+  event_id?: string | null;
   title: string;
   status: WorkPlanStatus;
   planned_date: string | null;
@@ -56,6 +58,7 @@ function mapPlan(row: WorkPlanRow): WorkPlan {
   return {
     id: row.id as Uuid,
     vehicleId: row.vehicle_id as Uuid,
+    eventId: (row.event_id ?? null) as Uuid | null,
     title: row.title,
     status: row.status,
     plannedDate: row.planned_date,
@@ -133,13 +136,18 @@ export class SupabaseWorkPlanService implements WorkPlanService {
         'taskIds',
       );
     }
-    const { data, error } = await this.client.rpc('create_work_plan', {
-      requested_vehicle_id: input.vehicleId,
-      plan_title: title,
-      requested_task_ids: [...input.taskIds],
-      plan_date: input.plannedDate || null,
-      plan_time_bucket: input.availableTimeBucket ?? null,
-    });
+    const { data, error } = await this.client.rpc(
+      input.eventId ? 'create_event_work_plan' : 'create_work_plan',
+      {
+        ...(input.eventId ? { requested_event_id: input.eventId } : {}),
+        requested_vehicle_id: input.vehicleId,
+        plan_title: title,
+        requested_task_ids: [...input.taskIds],
+        plan_date: input.plannedDate || null,
+        plan_time_bucket: input.availableTimeBucket ?? null,
+      },
+    );
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapPlan(data as WorkPlanRow));
@@ -166,6 +174,7 @@ export class SupabaseWorkPlanService implements WorkPlanService {
       requested_work_plan_id: workPlanId,
       requested_status: status,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapPlan(data as WorkPlanRow));
@@ -220,6 +229,7 @@ export class SupabaseWorkPlanService implements WorkPlanService {
       completion_notes: input.notes?.trim() || null,
       completion_actual_duration_minutes: input.actualDurationMinutes ?? null,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapWorkRecordDetail(data as WorkRecordDetailRow));
@@ -255,6 +265,7 @@ export class SupabaseWorkPlanService implements WorkPlanService {
       'add_work_plan_checklist_item',
       { requested_work_plan_id: workPlanId, item_body: value },
     );
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapChecklist(data as ChecklistRow));
@@ -273,6 +284,7 @@ export class SupabaseWorkPlanService implements WorkPlanService {
         completed,
       },
     );
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapChecklist(data as ChecklistRow));
@@ -280,6 +292,8 @@ export class SupabaseWorkPlanService implements WorkPlanService {
 
   private async detailResult(name: string, input: Record<string, unknown>) {
     const { data, error } = await this.client.rpc(name, input);
+    if (!error && data && name !== 'get_work_plan_detail')
+      requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapWorkPlanDetail(data as WorkPlanDetailRow));
@@ -287,6 +301,7 @@ export class SupabaseWorkPlanService implements WorkPlanService {
 
   private async planResult(name: string, input: Record<string, unknown>) {
     const { data, error } = await this.client.rpc(name, input);
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapPlan(data as WorkPlanRow));

@@ -26,6 +26,35 @@ const inboxRow = {
   processed_at: null,
 };
 
+test('InboxService fetches a search-selected saved capture directly and handles missing records', async () => {
+  const calls = [];
+  const service = new SupabaseInboxService({
+    async rpc(name, input) {
+      calls.push({ name, input });
+      return {
+        data: {
+          ...inboxRow,
+          status: 'processed',
+          processed_destination_type: 'research',
+        },
+        error: null,
+      };
+    },
+  });
+  const result = await service.get(inboxRow.id);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.processedDestinationType, 'research');
+  assert.deepEqual(calls, [
+    { name: 'get_inbox_item', input: { requested_inbox_item_id: inboxRow.id } },
+  ]);
+  const missing = new SupabaseInboxService({
+    async rpc() {
+      return { data: null, error: null };
+    },
+  });
+  assert.equal((await missing.get(inboxRow.id)).error.code, 'NOT_FOUND');
+});
+
 test('InboxService validates then captures original content and context', async () => {
   const calls = [];
   const service = new SupabaseInboxService({

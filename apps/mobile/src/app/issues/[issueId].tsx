@@ -1,10 +1,15 @@
 import type { IssueDetail, Uuid } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  tokens,
+} from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -193,9 +198,8 @@ export default function IssueDetailScreen() {
   const closed = issue.status === 'resolved' || issue.status === 'dismissed';
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.eyebrow}>Observation · {label(issue.status)}</Text>
@@ -408,7 +412,7 @@ export default function IssueDetailScreen() {
           <ButtonText style={styles.secondaryText}>Back</ButtonText>
         </Button>
       )}
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

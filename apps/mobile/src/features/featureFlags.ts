@@ -1,9 +1,4 @@
-export const featureFlagKeys = [
-  'ai',
-  'nativeShare',
-  'knowledge',
-  'debugScoring',
-] as const;
+export const featureFlagKeys = ['ai', 'nativeShare', 'debugScoring'] as const;
 
 export type FeatureFlagKey = (typeof featureFlagKeys)[number];
 export type FeatureFlags = Readonly<Record<FeatureFlagKey, boolean>>;
@@ -11,7 +6,6 @@ export type FeatureFlags = Readonly<Record<FeatureFlagKey, boolean>>;
 export const defaultFeatureFlags: FeatureFlags = Object.freeze({
   ai: false,
   nativeShare: false,
-  knowledge: false,
   debugScoring: false,
 });
 

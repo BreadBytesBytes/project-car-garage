@@ -14,6 +14,7 @@ import {
   type VehicleService,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { requestReminderRefresh } from './reminderRefresh.ts';
 
 type VehicleRow = {
   id: string;
@@ -159,6 +160,7 @@ export class SupabaseVehicleService implements VehicleService {
       replacement_components: components,
       added_modifications: modifications,
     });
+    if (!error) requestReminderRefresh();
     return error ? operationFailure(error) : serviceSuccess(undefined);
   }
 
@@ -196,6 +198,7 @@ export class SupabaseVehicleService implements VehicleService {
       selected_usage_modes: [...input.usageModes],
       selected_primary_usage_mode: input.primaryUsageMode ?? null,
     });
+    if (!error) requestReminderRefresh();
     return error ? operationFailure(error) : serviceSuccess(undefined);
   }
 
@@ -219,6 +222,7 @@ export class SupabaseVehicleService implements VehicleService {
       new_mileage: mileage,
       measured_at: timestamp.data,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? operationFailure(error)
       : serviceSuccess(mapVehicle(data as VehicleRow));
@@ -228,6 +232,7 @@ export class SupabaseVehicleService implements VehicleService {
     const { data, error } = await this.client.rpc('archive_vehicle', {
       requested_vehicle_id: vehicleId,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? operationFailure(error)
       : serviceSuccess(mapVehicle(data as VehicleRow));
@@ -238,6 +243,7 @@ export class SupabaseVehicleService implements VehicleService {
       requested_vehicle_id: vehicleId,
       confirmation,
     });
+    if (!error) requestReminderRefresh();
     return error ? operationFailure(error) : serviceSuccess(undefined);
   }
 }

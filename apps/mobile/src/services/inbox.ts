@@ -121,6 +121,16 @@ export class SupabaseInboxService implements InboxService {
       : serviceSuccess((data as InboxRow[]).map(mapInboxItem));
   }
 
+  async get(inboxItemId: Uuid) {
+    const { data, error } = await this.client.rpc('get_inbox_item', {
+      requested_inbox_item_id: inboxItemId,
+    });
+    if (error) return operationFailure(error);
+    return data
+      ? serviceSuccess(mapInboxItem(data as InboxRow))
+      : serviceFailure('NOT_FOUND', 'Saved capture not found.');
+  }
+
   async process(inboxItemId: Uuid, destinationType: InboxDestinationType) {
     if (!destinationTypes.includes(destinationType)) {
       return serviceFailure('VALIDATION', 'Choose a valid destination.');

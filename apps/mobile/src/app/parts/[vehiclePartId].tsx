@@ -7,16 +7,16 @@ import type {
   VehicleConfiguration,
   VehiclePartDetail,
 } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  tokens,
+} from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { supabase } from '../../lib/supabase';
 import { RetailerOffersSection } from '../../components/RetailerOffersSection';
@@ -185,7 +185,10 @@ export default function PartDetailScreen() {
     : 'Vehicle';
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.container}>
+    <FormScrollView
+      contentContainerStyle={styles.content}
+      style={styles.container}
+    >
       <Text style={styles.eyebrow}>
         {vehiclePart.status === 'owned'
           ? 'Ready to Install'
@@ -316,7 +319,7 @@ export default function PartDetailScreen() {
           </Text>
         )}
       </Section>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

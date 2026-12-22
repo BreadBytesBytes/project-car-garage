@@ -2,6 +2,7 @@ import {
   serviceFailure,
   serviceSuccess,
   type CreateEntityNoteInput,
+  type CorrectWorkRecordInput,
   type EntityNote,
   type HistoryEntityType,
   type HistoryService,
@@ -9,8 +10,11 @@ import {
   type UtcTimestamp,
   type Uuid,
   type WorkRecord,
+  type WorkRecordDetail,
   type WorkRecordPart,
   type WorkRecordTask,
+  type VehicleHistoryEntry,
+  type VehicleHistoryType,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -29,6 +33,7 @@ type WorkRecordRow = {
 };
 
 type WorkRecordTaskRow = {
+  knowledge_sources?: WorkRecordTask['knowledgeSources'];
   work_record_id: string;
   task_id: string;
   task_title: string;
@@ -58,6 +63,7 @@ type EntityNoteRow = {
 };
 
 export type WorkRecordDetailRow = {
+  maintenance?: WorkRecordDetail['maintenance'];
   record: WorkRecordRow;
   tasks: WorkRecordTaskRow[];
   parts: WorkRecordPartRow[];
@@ -84,6 +90,7 @@ function mapTask(row: WorkRecordTaskRow): WorkRecordTask {
     workRecordId: row.work_record_id as Uuid,
     taskId: row.task_id as Uuid,
     taskTitle: row.task_title,
+    knowledgeSources: row.knowledge_sources ?? [],
   };
 }
 
@@ -116,6 +123,7 @@ function mapNote(row: EntityNoteRow): EntityNote {
 
 export function mapWorkRecordDetail(row: WorkRecordDetailRow) {
   return {
+    maintenance: row.maintenance ?? null,
     record: mapRecord(row.record),
     tasks: row.tasks.map(mapTask),
     parts: row.parts.map(mapPart),
@@ -142,6 +150,44 @@ export class SupabaseHistoryService implements HistoryService {
 
   constructor(client: SupabaseClient) {
     this.client = client;
+  }
+
+  async listTimeline(vehicleId: Uuid, type?: VehicleHistoryType) {
+    const { data, error } = await this.client.rpc('get_vehicle_history', {
+      requested_vehicle_id: vehicleId,
+      requested_type: type ?? null,
+    });
+    return error
+      ? failure(error)
+      : serviceSuccess(data as VehicleHistoryEntry[]);
+  }
+
+  async correctRecord(input: CorrectWorkRecordInput) {
+    if (
+      !input.title.trim() ||
+      input.title.trim().length > 200 ||
+      !input.reason.trim() ||
+      input.reason.trim().length > 1000 ||
+      (input.notes !== null && input.notes.trim().length > 10000) ||
+      (input.actualDurationMinutes !== null &&
+        (!Number.isSafeInteger(input.actualDurationMinutes) ||
+          input.actualDurationMinutes < 0))
+    ) {
+      return serviceFailure(
+        'VALIDATION',
+        'Enter a title, correction reason, and valid duration.',
+      );
+    }
+    const { data, error } = await this.client.rpc('correct_work_record', {
+      requested_work_record_id: input.workRecordId,
+      corrected_title: input.title.trim(),
+      corrected_notes: input.notes?.trim() || null,
+      corrected_duration_minutes: input.actualDurationMinutes,
+      correction_reason: input.reason.trim(),
+    });
+    return error || !data
+      ? failure(error)
+      : serviceSuccess(mapWorkRecordDetail(data as WorkRecordDetailRow));
   }
 
   async listRecords(vehicleId?: Uuid) {

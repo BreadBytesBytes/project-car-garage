@@ -10,28 +10,22 @@ import {
 } from '../apps/mobile/src/features/featureFlags.ts';
 
 test('experimental flags are typed, explicit, and disabled by default', () => {
-  assert.deepEqual(featureFlagKeys, [
-    'ai',
-    'nativeShare',
-    'knowledge',
-    'debugScoring',
-  ]);
+  assert.deepEqual(featureFlagKeys, ['ai', 'nativeShare', 'debugScoring']);
   assert.deepEqual(defaultFeatureFlags, {
     ai: false,
     nativeShare: false,
-    knowledge: false,
     debugScoring: false,
   });
 });
 
 test('a flag update changes visibility without mutating the defaults', () => {
-  const enabled = updateFeatureFlag(defaultFeatureFlags, 'knowledge', true);
+  const enabled = updateFeatureFlag(defaultFeatureFlags, 'debugScoring', true);
 
-  assert.equal(isFeatureEnabled(enabled, 'knowledge'), true);
-  assert.equal(isFeatureEnabled(defaultFeatureFlags, 'knowledge'), false);
+  assert.equal(isFeatureEnabled(enabled, 'debugScoring'), true);
+  assert.equal(isFeatureEnabled(defaultFeatureFlags, 'debugScoring'), false);
 });
 
-test('developer controls are authenticated and drive a placeholder', async () => {
+test('developer controls are authenticated and core Knowledge is available without a flag', async () => {
   const [developer, layout, more] = await Promise.all([
     readFile(
       new URL('../apps/mobile/src/app/developer.tsx', import.meta.url),
@@ -57,6 +51,6 @@ test('developer controls are authenticated and drive a placeholder', async () =>
   assert.ok(developerRoute > protectedStart && developerRoute < protectedEnd);
   assert.match(developer, /featureFlagKeys\.map/);
   assert.match(developer, /<Switch/);
-  assert.match(more, /isFeatureEnabled\(flags, 'knowledge'\)/);
-  assert.match(more, /Knowledge experiment enabled/);
+  assert.match(more, /router.push\('\/knowledge'\)/);
+  assert.ok(!more.includes('Knowledge experiment enabled'));
 });

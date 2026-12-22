@@ -110,9 +110,15 @@ test('Quick Add links local media to the Inbox item before private upload', asyn
   assert.match(screen, /saved locally and pending upload/);
   assert.match(service, /\.from\('garage-media'\)/);
   assert.match(service, /register_inbox_attachment/);
-  assert.equal(appConfig.expo.plugins[2][0], 'expo-audio');
-  assert.equal(appConfig.expo.plugins[3][0], 'expo-image-picker');
-  assert.equal(appConfig.expo.plugins[3][1].microphonePermission, false);
+  assert.ok(
+    appConfig.expo.plugins.some((plugin) => plugin[0] === 'expo-audio'),
+  );
+  assert.equal(
+    appConfig.expo.plugins.find(
+      (plugin) => plugin[0] === 'expo-image-picker',
+    )[1].microphonePermission,
+    false,
+  );
 });
 
 test('attachment metadata and storage are owner scoped', async () => {

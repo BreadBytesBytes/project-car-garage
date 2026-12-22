@@ -43,7 +43,7 @@ test('Garage Inbox syncs offline captures before review and preserves source fie
 
   assert.ok(
     screen.indexOf('syncPendingInbox(supabase)') <
-      screen.indexOf('new SupabaseInboxService(supabase).list()'),
+      screen.indexOf('await service.list()'),
   );
   assert.match(
     screen,

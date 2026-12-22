@@ -1,9 +1,8 @@
+import { FormScrollView } from '@project-car-garage/ui';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -76,10 +75,7 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
-    >
+    <FormScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Choose a new password</Text>
       <Text style={styles.body}>
         After updating it, sign in again with your new password.
@@ -119,7 +115,7 @@ export default function ResetPasswordScreen() {
           <Text style={styles.buttonText}>Update password</Text>
         )}
       </Pressable>
-    </KeyboardAvoidingView>
+    </FormScrollView>
   );
 }
 
@@ -141,7 +137,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },

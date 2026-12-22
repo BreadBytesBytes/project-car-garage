@@ -1,4 +1,9 @@
-import { Button, ButtonText, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  tokens,
+} from '@project-car-garage/ui';
 import type {
   AddModificationInput,
   ReplacementComponentInput,
@@ -9,10 +14,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -174,161 +176,151 @@ export default function NewVehicleScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <FormScrollView
+      contentContainerStyle={styles.content}
       style={styles.container}
     >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.heading}>Tell us about the car</Text>
-        <Text style={styles.body}>
-          Start simple. You can fill in more later.
-        </Text>
+      <Text style={styles.heading}>Tell us about the car</Text>
+      <Text style={styles.body}>Start simple. You can fill in more later.</Text>
 
-        <Text style={styles.label}>How would you like to add it?</Text>
-        <ChoiceRow
-          options={[
-            { label: 'Enter manually', value: 'manual' },
-            { label: 'Decode a VIN', value: 'vin' },
-          ]}
-          selected={[entryMode]}
-          onPress={(value) => {
-            const mode = value as 'manual' | 'vin';
-            setEntryMode(mode);
-            setDecodeMessage(null);
-          }}
-        />
+      <Text style={styles.label}>How would you like to add it?</Text>
+      <ChoiceRow
+        options={[
+          { label: 'Enter manually', value: 'manual' },
+          { label: 'Decode a VIN', value: 'vin' },
+        ]}
+        selected={[entryMode]}
+        onPress={(value) => {
+          const mode = value as 'manual' | 'vin';
+          setEntryMode(mode);
+          setDecodeMessage(null);
+        }}
+      />
 
-        {entryMode === 'vin' ? (
-          <View style={styles.vinSection}>
-            <Field
-              autoCapitalize="characters"
-              autoCorrect={false}
-              label="VIN"
-              maxLength={17}
-              onChangeText={(value) => {
-                setVin(value);
-                setDecodedVin(null);
-                setDecodeMessage(null);
-              }}
-              value={vin}
-            />
-            <Text style={styles.providerNote}>
-              NHTSA data fills vehicle identity only. Confirm every field before
-              saving, especially for a modified vehicle.
-            </Text>
-            <Button
-              accessibilityLabel="Decode VIN"
-              accessibilityState={{ disabled: decoding }}
-              disabled={decoding}
-              onPress={() => void fillFromVin()}
-              style={styles.decodeButton}
-            >
-              {decoding ? (
-                <ActivityIndicator color="#ffffff" />
-              ) : (
-                <ButtonText style={styles.saveText}>Decode VIN</ButtonText>
-              )}
-            </Button>
-            {decodeMessage ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={styles.decodeMessage}
-              >
-                {decodeMessage}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Confirm vehicle identity</Text>
-
-        <Field
-          label="Year"
-          onChangeText={setYear}
-          value={year}
-          keyboardType="number-pad"
-        />
-        <Field label="Make" onChangeText={setMake} value={make} />
-        <Field label="Model" onChangeText={setModel} value={model} />
-        <Field label="Trim (optional)" onChangeText={setTrim} value={trim} />
-        <Field
-          label="Nickname (optional)"
-          onChangeText={setNickname}
-          value={nickname}
-        />
-        <Field
-          label="Current mileage"
-          onChangeText={setMileage}
-          value={mileage}
-          keyboardType="number-pad"
-        />
-
-        <Text style={styles.label}>Mileage unit</Text>
-        <ChoiceRow
-          options={[
-            { label: 'Miles', value: 'mi' },
-            { label: 'Kilometers', value: 'km' },
-          ]}
-          selected={[mileageUnit]}
-          onPress={(value) => setMileageUnit(value as 'mi' | 'km')}
-        />
-
-        <Text style={styles.label}>Current configuration</Text>
-        <ChoiceRow
-          options={configurationOptions}
-          selected={[configurationState]}
-          onPress={(value) =>
-            setConfigurationState(value as VehicleConfigurationState)
-          }
-        />
-
-        {configurationState === 'swapped' ? (
-          <View style={styles.advanced}>
-            <Text style={styles.sectionTitle}>Current major components</Text>
-            <Field label="Chassis" onChangeText={setChassis} value={chassis} />
-            <Field label="Engine" onChangeText={setEngine} value={engine} />
-            <Field
-              label="Transmission (optional)"
-              onChangeText={setTransmission}
-              value={transmission}
-            />
-          </View>
-        ) : null}
-
-        {configurationState !== 'stock' ? (
+      {entryMode === 'vin' ? (
+        <View style={styles.vinSection}>
           <Field
-            label="Major modification (optional)"
-            onChangeText={setModification}
-            value={modification}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            label="VIN"
+            maxLength={17}
+            onChangeText={(value) => {
+              setVin(value);
+              setDecodedVin(null);
+              setDecodeMessage(null);
+            }}
+            value={vin}
           />
-        ) : null}
+          <Text style={styles.providerNote}>
+            NHTSA data fills vehicle identity only. Confirm every field before
+            saving, especially for a modified vehicle.
+          </Text>
+          <Button
+            accessibilityLabel="Decode VIN"
+            accessibilityState={{ disabled: decoding }}
+            disabled={decoding}
+            onPress={() => void fillFromVin()}
+            style={styles.decodeButton}
+          >
+            {decoding ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <ButtonText style={styles.saveText}>Decode VIN</ButtonText>
+            )}
+          </Button>
+          {decodeMessage ? (
+            <Text accessibilityLiveRegion="polite" style={styles.decodeMessage}>
+              {decodeMessage}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
-        <Text style={styles.label}>Usage (choose one or more)</Text>
-        <ChoiceRow
-          options={usageOptions}
-          selected={usageModes}
-          onPress={(value) => toggleUsage(value as VehicleUsageMode)}
+      <Text style={styles.sectionTitle}>Confirm vehicle identity</Text>
+
+      <Field
+        label="Year"
+        onChangeText={setYear}
+        value={year}
+        keyboardType="number-pad"
+      />
+      <Field label="Make" onChangeText={setMake} value={make} />
+      <Field label="Model" onChangeText={setModel} value={model} />
+      <Field label="Trim (optional)" onChangeText={setTrim} value={trim} />
+      <Field
+        label="Nickname (optional)"
+        onChangeText={setNickname}
+        value={nickname}
+      />
+      <Field
+        label="Current mileage"
+        onChangeText={setMileage}
+        value={mileage}
+        keyboardType="number-pad"
+      />
+
+      <Text style={styles.label}>Mileage unit</Text>
+      <ChoiceRow
+        options={[
+          { label: 'Miles', value: 'mi' },
+          { label: 'Kilometers', value: 'km' },
+        ]}
+        selected={[mileageUnit]}
+        onPress={(value) => setMileageUnit(value as 'mi' | 'km')}
+      />
+
+      <Text style={styles.label}>Current configuration</Text>
+      <ChoiceRow
+        options={configurationOptions}
+        selected={[configurationState]}
+        onPress={(value) =>
+          setConfigurationState(value as VehicleConfigurationState)
+        }
+      />
+
+      {configurationState === 'swapped' ? (
+        <View style={styles.advanced}>
+          <Text style={styles.sectionTitle}>Current major components</Text>
+          <Field label="Chassis" onChangeText={setChassis} value={chassis} />
+          <Field label="Engine" onChangeText={setEngine} value={engine} />
+          <Field
+            label="Transmission (optional)"
+            onChangeText={setTransmission}
+            value={transmission}
+          />
+        </View>
+      ) : null}
+
+      {configurationState !== 'stock' ? (
+        <Field
+          label="Major modification (optional)"
+          onChangeText={setModification}
+          value={modification}
         />
+      ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button
-          accessibilityLabel="Save vehicle"
-          accessibilityState={{ disabled: loading }}
-          disabled={loading}
-          onPress={() => void submit()}
-          style={styles.saveButton}
-        >
-          {loading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <ButtonText style={styles.saveText}>Save vehicle</ButtonText>
-          )}
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Text style={styles.label}>Usage (choose one or more)</Text>
+      <ChoiceRow
+        options={usageOptions}
+        selected={usageModes}
+        onPress={(value) => toggleUsage(value as VehicleUsageMode)}
+      />
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button
+        accessibilityLabel="Save vehicle"
+        accessibilityState={{ disabled: loading }}
+        disabled={loading}
+        onPress={() => void submit()}
+        style={styles.saveButton}
+      >
+        {loading ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <ButtonText style={styles.saveText}>Save vehicle</ButtonText>
+        )}
+      </Button>
+    </FormScrollView>
   );
 }
 

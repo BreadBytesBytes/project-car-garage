@@ -9,12 +9,18 @@ import type {
   Uuid,
 } from '@project-car-garage/domain';
 import { evaluateTaskReadiness } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  Disclosure,
+  tokens,
+} from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -70,6 +76,7 @@ export default function TaskDetailScreen() {
   const [relatedTaskId, setRelatedTaskId] = useState('');
   const [relationType, setRelationType] = useState<TaskRelationType>('related');
   const [working, setWorking] = useState(false);
+  const [showSources, setShowSources] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase || !taskId) {
@@ -197,15 +204,56 @@ export default function TaskDetailScreen() {
   });
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.eyebrow}>
         {label(task.status)} | {label(task.priority)}
       </Text>
       <Text style={styles.title}>{task.title}</Text>
+      <Button
+        tone="secondary"
+        onPress={() =>
+          router.push({
+            pathname: '/references',
+            params: { vehicleId: task.vehicleId, taskId: task.id },
+          })
+        }
+      >
+        <ButtonText>Task research and References</ButtonText>
+      </Button>
+      {detail.knowledgeSources?.length ? (
+        <Disclosure
+          title="Knowledge sources saved with this work"
+          expanded={showSources}
+          onToggle={() => setShowSources(!showSources)}
+        >
+          <Text style={styles.body}>
+            Cited when added to a Work Plan. A source is not a diagnosis or a
+            maintenance interval.
+          </Text>
+          {detail.knowledgeSources.map((source) => (
+            <Button
+              key={source.claimId}
+              tone="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/knowledge/[claimId]',
+                  params: {
+                    claimId: source.claimId,
+                    vehicleId: task.vehicleId,
+                  },
+                })
+              }
+            >
+              <ButtonText>
+                {source.title} · Version {source.version}
+              </ButtonText>
+            </Button>
+          ))}
+        </Disclosure>
+      ) : null}
       {task.description ? (
         <Text style={styles.body}>{task.description}</Text>
       ) : null}
@@ -462,7 +510,9 @@ export default function TaskDetailScreen() {
             </Button>
           </>
         ) : (
-          <Text style={styles.meta}>This Task is not linked to an Event.</Text>
+          <Text style={styles.meta}>
+            Review Event-specific blocker selections from Events.
+          </Text>
         )}
       </Section>
 
@@ -496,7 +546,7 @@ export default function TaskDetailScreen() {
       >
         <ButtonText style={styles.primaryText}>Plan this Task</ButtonText>
       </Button>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

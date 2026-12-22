@@ -22,3 +22,28 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:acceptance
+      - name: Upload acceptance report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: acceptance-results
+          include-hidden-files: true
+          retention-days: 7
+          path: |
+            .expo/acceptance/report.json
+            .expo/acceptance/report.md
+            .expo/acceptance/*.log
+            .expo/acceptance/*.png
+            .expo/acceptance/browser-failure.json

@@ -5,12 +5,19 @@ import type {
   WorkPlanDetail,
 } from '@project-car-garage/domain';
 import type { RelatedWorkRecommendation } from '@project-car-garage/recommendation-engine';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  EvidenceSummary,
+  Disclosure,
+  tokens,
+} from '@project-car-garage/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -22,6 +29,7 @@ import { useFeatureFlags } from '../../features/FeatureFlagProvider';
 import { SupabaseRecommendationService } from '../../services/recommendations';
 import { SupabaseTaskService } from '../../services/tasks';
 import { SupabaseWorkPlanService } from '../../services/workPlans';
+import CalendarActions from '../../components/CalendarActions';
 
 export default function WorkPlanDetailScreen() {
   const { workPlanId } = useLocalSearchParams<{ workPlanId: string }>();
@@ -39,6 +47,8 @@ export default function WorkPlanDetailScreen() {
   >([]);
   const [vehicleTasks, setVehicleTasks] = useState<readonly Task[]>([]);
   const [working, setWorking] = useState(false);
+  const [showTaskPicker, setShowTaskPicker] = useState(false);
+  const [showChecklistEditor, setShowChecklistEditor] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase || !workPlanId) {
@@ -188,13 +198,36 @@ export default function WorkPlanDetailScreen() {
   );
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.eyebrow}>{label(plan.status)}</Text>
       <Text style={styles.title}>{plan.title}</Text>
+      {plan.plannedDate ? (
+        <CalendarActions
+          disabled={working}
+          source={{
+            kind: 'work_plan',
+            id: plan.id,
+            title: plan.title,
+            on: plan.plannedDate,
+          }}
+        />
+      ) : null}
+      {plan.eventId ? (
+        <Button
+          tone="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/events/[eventId]',
+              params: { eventId: plan.eventId! },
+            })
+          }
+        >
+          <ButtonText>Review Event preparation</ButtonText>
+        </Button>
+      ) : null}
       <Text style={styles.meta}>
         {plan.plannedDate ? `Planned ${plan.plannedDate}` : 'No date selected'}
         {plan.availableTimeBucket
@@ -309,8 +342,11 @@ export default function WorkPlanDetailScreen() {
           </View>
         ))}
         {availableTasks.length > 0 ? (
-          <>
-            <Text style={styles.itemTitle}>Add another Task</Text>
+          <Disclosure
+            title="Add another Task"
+            expanded={showTaskPicker}
+            onToggle={() => setShowTaskPicker(!showTaskPicker)}
+          >
             <View style={styles.options}>
               {availableTasks.map((task) => (
                 <SmallButton
@@ -326,129 +362,165 @@ export default function WorkPlanDetailScreen() {
                 />
               ))}
             </View>
-          </>
+          </Disclosure>
         ) : null}
       </Section>
 
-      <Section title="Related work suggestions">
-        <Text style={styles.body}>
-          Deterministic suggestions from confirmed garage relationships. Nothing
-          is added without your action.
-        </Text>
-        {recommendationError ? (
-          <Text style={styles.error}>{recommendationError}</Text>
-        ) : null}
-        {!recommendationError && recommendations.length === 0 ? (
-          <Text style={styles.meta}>
-            No related work suggestions right now.
+      {recommendations.length || recommendationError ? (
+        <Section title="Related work suggestions">
+          <Text style={styles.body}>
+            Deterministic suggestions from garage relationships and applicable
+            Knowledge. Nothing is added without your action.
           </Text>
-        ) : null}
-        {recommendations.map((recommendation) => (
-          <View key={recommendation.id} style={styles.listItem}>
-            <Text style={styles.itemTitle}>{recommendation.task.title}</Text>
-            {recommendation.reasons.map((reason) => (
-              <Text key={reason} style={styles.body}>
-                - {reason}
-              </Text>
-            ))}
-            {flags.debugScoring ? (
-              <Text style={styles.meta}>
-                Debug score: {recommendation.score}
-              </Text>
-            ) : null}
-            {recommendation.feedbackAction === 'deferred' ? (
-              <Text style={styles.meta}>Deferred</Text>
-            ) : null}
-            <View style={styles.options}>
-              <SmallButton
-                disabled={working}
-                label="Add to plan"
-                onPress={() =>
-                  void performRecommendation(
-                    (service) =>
-                      service.acceptRecommendation(recommendation.id),
-                    'Recommended Task added to the Work Plan.',
-                  )
-                }
-              />
-              {recommendation.feedbackAction !== 'deferred' ? (
+          {recommendationError ? (
+            <Text style={styles.error}>{recommendationError}</Text>
+          ) : null}
+          {!recommendationError && recommendations.length === 0 ? (
+            <Text style={styles.meta}>
+              No related work suggestions right now.
+            </Text>
+          ) : null}
+          {recommendations.map((recommendation) => (
+            <View key={recommendation.id} style={styles.listItem}>
+              <Text style={styles.itemTitle}>{recommendation.task.title}</Text>
+              {recommendation.reasons.map((reason) => (
+                <Text key={reason} style={styles.body}>
+                  - {reason}
+                </Text>
+              ))}
+              {recommendation.knowledge?.map(({ claim, match }) => (
+                <View key={claim.id} style={{ gap: 6 }}>
+                  <EvidenceSummary
+                    evidence={claim.evidence}
+                    applicability={match.level}
+                  />
+                  <Button
+                    tone="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/knowledge/[claimId]',
+                        params: {
+                          claimId: claim.id,
+                          vehicleId: plan.vehicleId,
+                        },
+                      })
+                    }
+                  >
+                    <ButtonText>Source: {claim.title}</ButtonText>
+                  </Button>
+                  {claim.kind === 'known_issue' ? (
+                    <Text style={styles.meta}>
+                      Background information, not a diagnosis of your Vehicle.
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+              {flags.debugScoring ? (
+                <Text style={styles.meta}>
+                  Debug score: {recommendation.score}
+                </Text>
+              ) : null}
+              {recommendation.feedbackAction === 'deferred' ? (
+                <Text style={styles.meta}>Deferred</Text>
+              ) : null}
+              <View style={styles.options}>
                 <SmallButton
                   disabled={working}
-                  label="Later"
+                  label="Add to plan"
                   onPress={() =>
                     void performRecommendation(
                       (service) =>
-                        service.recordFeedback(recommendation.id, 'deferred'),
-                      'Recommendation deferred.',
+                        service.acceptRecommendation(
+                          recommendation.id,
+                          recommendation.knowledge,
+                          plan.vehicleId,
+                        ),
+                      'Recommended Task added to the Work Plan.',
                     )
                   }
                 />
-              ) : null}
-              <SmallButton
-                disabled={working}
-                label="Not relevant"
-                onPress={() =>
-                  void performRecommendation(
-                    (service) =>
-                      service.recordFeedback(recommendation.id, 'rejected'),
-                    'Recommendation hidden for this Work Plan.',
-                  )
-                }
-              />
+                {recommendation.feedbackAction !== 'deferred' ? (
+                  <SmallButton
+                    disabled={working}
+                    label="Later"
+                    onPress={() =>
+                      void performRecommendation(
+                        (service) =>
+                          service.recordFeedback(recommendation.id, 'deferred'),
+                        'Recommendation deferred.',
+                      )
+                    }
+                  />
+                ) : null}
+                <SmallButton
+                  disabled={working}
+                  label="Not relevant"
+                  onPress={() =>
+                    void performRecommendation(
+                      (service) =>
+                        service.recordFeedback(recommendation.id, 'rejected'),
+                      'Recommendation hidden for this Work Plan.',
+                    )
+                  }
+                />
+              </View>
             </View>
-          </View>
-        ))}
-      </Section>
+          ))}
+        </Section>
+      ) : null}
 
       <Section title="Session checklist">
         <Text style={styles.body}>
           Checklist steps are session details, not separate Tasks.
         </Text>
-        {detail.checklist.length === 0 ? (
-          <Text style={styles.meta}>No checklist steps.</Text>
-        ) : (
-          detail.checklist.map((item) => (
-            <Button
-              disabled={working}
-              key={item.id}
-              onPress={() =>
-                void perform(
-                  (service) =>
-                    service.toggleChecklistItem(
-                      plan.id,
-                      item.id,
-                      !item.completedAt,
-                    ),
-                  item.completedAt
-                    ? 'Checklist step reopened.'
-                    : 'Checklist step completed.',
-                )
-              }
-              style={styles.checklistItem}
-            >
-              <ButtonText style={styles.checklistText}>
-                {item.completedAt ? '[Done] ' : '[ ] '}
-                {item.body}
-              </ButtonText>
-            </Button>
-          ))
-        )}
-        <TextInput
-          accessibilityLabel="New Work Plan checklist step"
-          onChangeText={setChecklistBody}
-          placeholder="Lay out tools"
-          style={styles.input}
-          value={checklistBody}
-        />
-        <Button
-          disabled={working}
-          onPress={() => void addChecklist()}
-          style={styles.primaryButton}
+        {detail.checklist.map((item) => (
+          <Button
+            tone="secondary"
+            disabled={working}
+            key={item.id}
+            onPress={() =>
+              void perform(
+                (service) =>
+                  service.toggleChecklistItem(
+                    plan.id,
+                    item.id,
+                    !item.completedAt,
+                  ),
+                item.completedAt
+                  ? 'Checklist step reopened.'
+                  : 'Checklist step completed.',
+              )
+            }
+            style={styles.checklistItem}
+          >
+            <ButtonText style={styles.checklistText}>
+              {item.completedAt ? '[Done] ' : '[ ] '}
+              {item.body}
+            </ButtonText>
+          </Button>
+        ))}
+        <Disclosure
+          title="Add a checklist step"
+          expanded={showChecklistEditor}
+          onToggle={() => setShowChecklistEditor(!showChecklistEditor)}
         >
-          <ButtonText style={styles.primaryText}>Add checklist step</ButtonText>
-        </Button>
+          <TextInput
+            accessibilityLabel="New Work Plan checklist step"
+            onChangeText={setChecklistBody}
+            placeholder="Lay out tools"
+            style={styles.input}
+            value={checklistBody}
+          />
+          <Button
+            tone="secondary"
+            disabled={working}
+            onPress={() => void addChecklist()}
+          >
+            <ButtonText>Add checklist step</ButtonText>
+          </Button>
+        </Disclosure>
       </Section>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -480,6 +552,8 @@ function Choice({
 }) {
   return (
     <Button
+      tone="secondary"
+      accessibilityState={{ selected }}
       disabled={disabled}
       onPress={onPress}
       style={selected ? styles.selected : styles.choice}
@@ -499,7 +573,12 @@ function SmallButton({
   onPress(): void;
 }) {
   return (
-    <Button disabled={disabled} onPress={onPress} style={styles.choice}>
+    <Button
+      tone="secondary"
+      disabled={disabled}
+      onPress={onPress}
+      style={styles.choice}
+    >
       <ButtonText style={styles.buttonText}>{text}</ButtonText>
     </Button>
   );

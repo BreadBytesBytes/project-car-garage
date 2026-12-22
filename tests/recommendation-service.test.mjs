@@ -39,21 +39,24 @@ test('RecommendationService ranks candidates and records explicit actions', asyn
   const service = new SupabaseRecommendationService({
     async rpc(name, input) {
       calls.push({ name, input });
-      if (name === 'get_work_plan_recommendation_candidates') {
+      if (name === 'get_work_plan_knowledge_candidates') {
         return {
-          data: [
-            {
-              recommendation_id: taskRow.id,
-              candidate_task: taskRow,
-              same_access_area: true,
-              maintenance_due: false,
-              owned_related_part: true,
-              known_task_relation: false,
-              high_severity_issue: false,
-              upcoming_event: false,
-              feedback_action: null,
-            },
-          ],
+          data: {
+            vehicle_id: taskRow.vehicle_id,
+            candidates: [
+              {
+                recommendation_id: taskRow.id,
+                candidate_task: taskRow,
+                same_access_area: true,
+                maintenance_due: false,
+                owned_related_part: true,
+                known_task_relation: false,
+                high_severity_issue: false,
+                upcoming_event: false,
+                feedback_action: null,
+              },
+            ],
+          },
           error: null,
         };
       }
@@ -86,7 +89,7 @@ test('RecommendationService ranks candidates and records explicit actions', asyn
   assert.deepEqual(
     calls.map(({ name }) => name),
     [
-      'get_work_plan_recommendation_candidates',
+      'get_work_plan_knowledge_candidates',
       'record_recommendation_feedback',
       'accept_work_plan_recommendation',
     ],

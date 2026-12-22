@@ -1,12 +1,15 @@
 import type { Uuid } from '@project-car-garage/domain';
-import { Button, ButtonText, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  Disclosure,
+  tokens,
+} from '@project-car-garage/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -43,6 +46,7 @@ export default function QuickAddScreen() {
   const [rawText, setRawText] = useState('');
   const [savedUrl, setSavedUrl] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showLink, setShowLink] = useState(false);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -141,39 +145,62 @@ export default function QuickAddScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <FormScrollView
+      contentContainerStyle={styles.content}
       style={styles.container}
     >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <Text style={styles.title}>
+        {source === 'found_something'
+          ? 'Found Something'
+          : 'Capture now, organize later'}
+      </Text>
+      <Text style={styles.body}>
+        Save the observation exactly as you have it. Classification is optional
+        and comes later.
+      </Text>
+      <ContextSummary
+        eventId={eventId}
+        vehicleId={vehicleId}
+        workPlanId={workPlanId}
+      />
+      <Text style={styles.label}>Note (optional)</Text>
+      <TextInput
+        accessibilityLabel="Quick Add text"
+        maxLength={10000}
+        multiline
+        onChangeText={setRawText}
+        placeholder="Passenger rear wheel bearing making noise"
+        style={styles.input}
+        textAlignVertical="top"
+        value={rawText}
+        editable={!saving}
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {message ? (
+        <Text accessibilityLiveRegion="polite" style={styles.message}>
+          {message}
+        </Text>
+      ) : null}
+      <Button
+        accessibilityLabel="Save Quick Add"
+        accessibilityState={{ disabled: saving }}
+        disabled={saving}
+        onPress={() => void save()}
+        tone="primary"
       >
-        <Text style={styles.title}>
-          {source === 'found_something'
-            ? 'Found Something'
-            : 'Capture now, organize later'}
-        </Text>
-        <Text style={styles.body}>
-          Save the observation exactly as you have it. Classification is
-          optional and comes later.
-        </Text>
-        <ContextSummary
-          eventId={eventId}
-          vehicleId={vehicleId}
-          workPlanId={workPlanId}
-        />
-        <Text style={styles.label}>Note (optional)</Text>
-        <TextInput
-          accessibilityLabel="Quick Add text"
-          maxLength={10000}
-          multiline
-          onChangeText={setRawText}
-          placeholder="Passenger rear wheel bearing making noise"
-          style={styles.input}
-          textAlignVertical="top"
-          value={rawText}
-        />
+        {saving ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <ButtonText>Save to Inbox</ButtonText>
+        )}
+      </Button>
+      <Disclosure
+        title={
+          savedUrl ? 'Reference link added' : 'Add a reference link (optional)'
+        }
+        expanded={showLink || !!error}
+        onToggle={() => setShowLink(!showLink)}
+      >
         <Text style={styles.label}>Reference URL (optional)</Text>
         <TextInput
           accessibilityLabel="Quick Add reference URL"
@@ -184,45 +211,27 @@ export default function QuickAddScreen() {
           placeholder="https://example.com/product-or-forum-post"
           style={styles.urlInput}
           value={savedUrl}
+          editable={!saving}
         />
         <Text style={styles.helper}>
           Saved links stay private and are organized later. Page details are not
           downloaded automatically.
         </Text>
-        <QuickAddMedia
-          attachments={attachments}
-          onAdded={(attachment) =>
-            setAttachments((current) => [...current, attachment])
-          }
-          onError={(mediaError) => setError(mediaError || null)}
-          onRemoved={(id) =>
-            setAttachments((current) =>
-              current.filter((attachment) => attachment.id !== id),
-            )
-          }
-          vehicleId={vehicleId as Uuid | undefined}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {message ? (
-          <Text accessibilityLiveRegion="polite" style={styles.message}>
-            {message}
-          </Text>
-        ) : null}
-        <Button
-          accessibilityLabel="Save Quick Add"
-          accessibilityState={{ disabled: saving }}
-          disabled={saving}
-          onPress={() => void save()}
-          style={styles.saveButton}
-        >
-          {saving ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <ButtonText style={styles.saveText}>Save to Inbox</ButtonText>
-          )}
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Disclosure>
+      <QuickAddMedia
+        attachments={attachments}
+        onAdded={(attachment) =>
+          setAttachments((current) => [...current, attachment])
+        }
+        onError={(mediaError) => setError(mediaError || null)}
+        onRemoved={(id) =>
+          setAttachments((current) =>
+            current.filter((attachment) => attachment.id !== id),
+          )
+        }
+        vehicleId={vehicleId as Uuid | undefined}
+      />
+    </FormScrollView>
   );
 }
 
@@ -287,14 +296,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     padding: 12,
   },
-  saveButton: {
-    alignItems: 'center',
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    minHeight: 48,
-    padding: 14,
-  },
-  saveText: { color: '#ffffff', fontWeight: '700' },
   title: { color: tokens.colors.text, fontSize: 26, fontWeight: '700' },
   urlInput: {
     backgroundColor: tokens.colors.surface,

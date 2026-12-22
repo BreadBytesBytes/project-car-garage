@@ -1,4 +1,9 @@
-import { Button, ButtonText, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  tokens,
+} from '@project-car-garage/ui';
 import type {
   ModificationStatus,
   ReplacementComponentInput,
@@ -13,10 +18,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -273,147 +275,134 @@ export default function VehicleConfigurationScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <FormScrollView
+      contentContainerStyle={styles.content}
       style={styles.container}
     >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <Text style={styles.heading}>Current configuration</Text>
+      <Text style={styles.body}>
+        This describes the car as it is now. VIN identity remains unchanged.
+      </Text>
+
+      <Text style={styles.label}>Configuration</Text>
+      <ChoiceRow
+        options={configurationOptions}
+        selected={[configurationState]}
+        onPress={(value) =>
+          setConfigurationState(value as VehicleConfigurationState)
+        }
+      />
+
+      <Text style={styles.sectionTitle}>Major components</Text>
+      {components.map((component) => (
+        <View key={component.componentType} style={styles.card}>
+          <Text style={styles.cardTitle}>{title(component.componentType)}</Text>
+          <Field
+            label="Current model"
+            onChangeText={(model) =>
+              updateComponent(component.componentType, { model })
+            }
+            value={component.model ?? ''}
+          />
+          <Text style={styles.label}>Origin / history</Text>
+          <ChoiceRow
+            options={originOptions}
+            selected={[component.origin]}
+            onPress={(origin) =>
+              updateComponent(component.componentType, {
+                origin: origin as VehicleComponentOrigin,
+              })
+            }
+          />
+        </View>
+      ))}
+
+      <Text style={styles.sectionTitle}>Usage</Text>
+      <ChoiceRow
+        options={usageOptions}
+        selected={usageModes}
+        onPress={(value) => toggleUsage(value as VehicleUsageMode)}
+      />
+      {usageModes.length > 1 ? (
+        <>
+          <Text style={styles.label}>Primary usage</Text>
+          <ChoiceRow
+            options={usageOptions.filter((option) =>
+              usageModes.includes(option.value),
+            )}
+            selected={primaryUsageMode ? [primaryUsageMode] : []}
+            onPress={(value) => setPrimaryUsageMode(value as VehicleUsageMode)}
+          />
+        </>
+      ) : null}
+
+      <Text style={styles.sectionTitle}>Major modifications</Text>
+      {modifications.map((modification, index) => (
+        <View key={modification.id ?? `new-${index}`} style={styles.card}>
+          <Field
+            label="Category"
+            onChangeText={(category) => updateModification(index, { category })}
+            value={modification.category}
+          />
+          <Field
+            label="Name"
+            onChangeText={(name) => updateModification(index, { name })}
+            value={modification.name}
+          />
+          <Text style={styles.label}>Status</Text>
+          <ChoiceRow
+            options={statusOptions}
+            selected={[modification.status]}
+            onPress={(status) =>
+              updateModification(index, {
+                status: status as ModificationStatus,
+              })
+            }
+          />
+          {!modification.id ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                setModifications((current) =>
+                  current.filter(
+                    (_value, currentIndex) => currentIndex !== index,
+                  ),
+                )
+              }
+            >
+              <Text style={styles.discardText}>Discard new modification</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+      <Button
+        accessibilityLabel="Add modification"
+        onPress={() =>
+          setModifications((current) => [
+            ...current,
+            { category: '', name: '', status: 'installed' },
+          ])
+        }
+        style={styles.secondaryButton}
       >
-        <Text style={styles.heading}>Current configuration</Text>
-        <Text style={styles.body}>
-          This describes the car as it is now. VIN identity remains unchanged.
-        </Text>
+        <ButtonText style={styles.secondaryText}>+ Add modification</ButtonText>
+      </Button>
 
-        <Text style={styles.label}>Configuration</Text>
-        <ChoiceRow
-          options={configurationOptions}
-          selected={[configurationState]}
-          onPress={(value) =>
-            setConfigurationState(value as VehicleConfigurationState)
-          }
-        />
-
-        <Text style={styles.sectionTitle}>Major components</Text>
-        {components.map((component) => (
-          <View key={component.componentType} style={styles.card}>
-            <Text style={styles.cardTitle}>
-              {title(component.componentType)}
-            </Text>
-            <Field
-              label="Current model"
-              onChangeText={(model) =>
-                updateComponent(component.componentType, { model })
-              }
-              value={component.model ?? ''}
-            />
-            <Text style={styles.label}>Origin / history</Text>
-            <ChoiceRow
-              options={originOptions}
-              selected={[component.origin]}
-              onPress={(origin) =>
-                updateComponent(component.componentType, {
-                  origin: origin as VehicleComponentOrigin,
-                })
-              }
-            />
-          </View>
-        ))}
-
-        <Text style={styles.sectionTitle}>Usage</Text>
-        <ChoiceRow
-          options={usageOptions}
-          selected={usageModes}
-          onPress={(value) => toggleUsage(value as VehicleUsageMode)}
-        />
-        {usageModes.length > 1 ? (
-          <>
-            <Text style={styles.label}>Primary usage</Text>
-            <ChoiceRow
-              options={usageOptions.filter((option) =>
-                usageModes.includes(option.value),
-              )}
-              selected={primaryUsageMode ? [primaryUsageMode] : []}
-              onPress={(value) =>
-                setPrimaryUsageMode(value as VehicleUsageMode)
-              }
-            />
-          </>
-        ) : null}
-
-        <Text style={styles.sectionTitle}>Major modifications</Text>
-        {modifications.map((modification, index) => (
-          <View key={modification.id ?? `new-${index}`} style={styles.card}>
-            <Field
-              label="Category"
-              onChangeText={(category) =>
-                updateModification(index, { category })
-              }
-              value={modification.category}
-            />
-            <Field
-              label="Name"
-              onChangeText={(name) => updateModification(index, { name })}
-              value={modification.name}
-            />
-            <Text style={styles.label}>Status</Text>
-            <ChoiceRow
-              options={statusOptions}
-              selected={[modification.status]}
-              onPress={(status) =>
-                updateModification(index, {
-                  status: status as ModificationStatus,
-                })
-              }
-            />
-            {!modification.id ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  setModifications((current) =>
-                    current.filter(
-                      (_value, currentIndex) => currentIndex !== index,
-                    ),
-                  )
-                }
-              >
-                <Text style={styles.discardText}>Discard new modification</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ))}
-        <Button
-          accessibilityLabel="Add modification"
-          onPress={() =>
-            setModifications((current) => [
-              ...current,
-              { category: '', name: '', status: 'installed' },
-            ])
-          }
-          style={styles.secondaryButton}
-        >
-          <ButtonText style={styles.secondaryText}>
-            + Add modification
-          </ButtonText>
-        </Button>
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Button
-          accessibilityLabel="Save configuration"
-          accessibilityState={{ disabled: saving }}
-          disabled={saving}
-          onPress={() => void save()}
-          style={styles.saveButton}
-        >
-          {saving ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <ButtonText style={styles.saveText}>Save configuration</ButtonText>
-          )}
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button
+        accessibilityLabel="Save configuration"
+        accessibilityState={{ disabled: saving }}
+        disabled={saving}
+        onPress={() => void save()}
+        style={styles.saveButton}
+      >
+        {saving ? (
+          <ActivityIndicator color="#ffffff" />
+        ) : (
+          <ButtonText style={styles.saveText}>Save configuration</ButtonText>
+        )}
+      </Button>
+    </FormScrollView>
   );
 }
 

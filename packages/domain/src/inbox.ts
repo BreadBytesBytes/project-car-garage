@@ -35,6 +35,7 @@ export type CaptureInboxItemInput = Readonly<{
 }>;
 
 export interface InboxService {
+  get(inboxItemId: Uuid): Promise<ServiceResult<InboxItem>>;
   capture(input: CaptureInboxItemInput): Promise<ServiceResult<InboxItem>>;
   list(
     includeCompleted?: boolean,

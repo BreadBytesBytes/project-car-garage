@@ -2,10 +2,14 @@ import type {
   Vehicle,
   VehicleConfiguration,
   VehiclePartDetail,
+  VehicleHistoryEntry,
+  GarageEvent,
 } from '@project-car-garage/domain';
 import {
+  FormScrollView,
   Button,
   ButtonText,
+  Disclosure,
   OverviewSection,
   Screen,
   tokens,
@@ -14,7 +18,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -24,6 +27,8 @@ import {
 import { supabase } from '../../../lib/supabase';
 import { SupabasePartService } from '../../../services/parts';
 import { SupabaseVehicleService } from '../../../services/vehicles';
+import { SupabaseHistoryService } from '../../../services/history';
+import { SupabaseEventService } from '../../../services/events';
 
 export default function VehicleOverviewScreen() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
@@ -43,6 +48,13 @@ export default function VehicleOverviewScreen() {
   );
   const [savingMileage, setSavingMileage] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [history, setHistory] = useState<readonly VehicleHistoryEntry[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [upcomingEvent, setUpcomingEvent] = useState<GarageEvent | null>(null);
+  const [eventError, setEventError] = useState<string | null>(null);
+  const [showConfiguration, setShowConfiguration] = useState(false);
+  const [showMileage, setShowMileage] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -52,39 +64,63 @@ export default function VehicleOverviewScreen() {
       void Promise.all([
         service.getVehicle(vehicleId as Vehicle['id']),
         service.getVehicleConfiguration(vehicleId as Vehicle['id']),
+        new SupabaseHistoryService(supabase).listTimeline(
+          vehicleId as Vehicle['id'],
+        ),
         new SupabasePartService(supabase).listVehicleParts({
           vehicleId: vehicleId as Vehicle['id'],
         }),
+        new SupabaseEventService(supabase).listEvents(
+          vehicleId as Vehicle['id'],
+        ),
       ])
-        .then(([vehicleResult, configurationResult, partResult]) => {
-          if (!active) return;
-          if (vehicleResult.ok && vehicleResult.data) {
-            setVehicle(vehicleResult.data);
-            setMileage(String(vehicleResult.data.currentMileage));
-          } else {
-            setError(
-              vehicleResult.ok
-                ? 'Vehicle not found.'
-                : vehicleResult.error.message,
+        .then(
+          ([
+            vehicleResult,
+            configurationResult,
+            historyResult,
+            partResult,
+            eventResult,
+          ]) => {
+            if (!active) return;
+            setHistory(historyResult.ok ? historyResult.data.slice(0, 3) : []);
+            setHistoryError(
+              historyResult.ok ? null : historyResult.error.message,
             );
-            return;
-          }
-          if (configurationResult.ok) {
-            setConfiguration(configurationResult.data);
-            if (partResult.ok) {
-              setReadyParts(
-                partResult.data.filter(
-                  ({ vehiclePart }) => vehiclePart.status === 'owned',
-                ),
-              );
-              setError(null);
+            setUpcomingEvent(
+              eventResult.ok
+                ? (eventResult.data.find((event) => event.isUpcoming) ?? null)
+                : null,
+            );
+            setEventError(eventResult.ok ? null : eventResult.error.message);
+            if (vehicleResult.ok && vehicleResult.data) {
+              setVehicle(vehicleResult.data);
+              setMileage(String(vehicleResult.data.currentMileage));
             } else {
-              setError(partResult.error.message);
+              setError(
+                vehicleResult.ok
+                  ? 'Vehicle not found.'
+                  : vehicleResult.error.message,
+              );
+              return;
             }
-          } else {
-            setError(configurationResult.error.message);
-          }
-        })
+            if (configurationResult.ok) {
+              setConfiguration(configurationResult.data);
+              if (partResult.ok) {
+                setReadyParts(
+                  partResult.data.filter(
+                    ({ vehiclePart }) => vehiclePart.status === 'owned',
+                  ),
+                );
+                setError(null);
+              } else {
+                setError(partResult.error.message);
+              }
+            } else {
+              setError(configurationResult.error.message);
+            }
+          },
+        )
         .catch(() => {
           if (active) setError('Unable to load the vehicle. Try again.');
         });
@@ -187,9 +223,8 @@ export default function VehicleOverviewScreen() {
   );
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.eyebrow}>Confirmed facts</Text>
@@ -212,12 +247,41 @@ export default function VehicleOverviewScreen() {
             params: { vehicleId },
           })
         }
-        style={styles.secondaryButton}
+        tone="primary"
       >
-        <ButtonText style={styles.secondaryText}>+ Quick Add</ButtonText>
+        <ButtonText>+ Quick Add</ButtonText>
       </Button>
 
-      <OverviewSection title="Current configuration">
+      <Button
+        accessibilityLabel="Search this vehicle"
+        onPress={() =>
+          router.push({ pathname: '/search', params: { vehicleId } })
+        }
+        tone="secondary"
+      >
+        <ButtonText>Search this vehicle</ButtonText>
+      </Button>
+      <Disclosure
+        title="Current configuration"
+        expanded={showConfiguration}
+        onToggle={() => setShowConfiguration(!showConfiguration)}
+      >
+        <Button
+          tone="secondary"
+          onPress={() =>
+            router.push({ pathname: '/knowledge', params: { vehicleId } })
+          }
+        >
+          <ButtonText>Knowledge for current configuration</ButtonText>
+        </Button>
+        <Button
+          tone="secondary"
+          onPress={() =>
+            router.push({ pathname: '/references', params: { vehicleId } })
+          }
+        >
+          <ButtonText>Private References for this Vehicle</ButtonText>
+        </Button>
         <Text style={styles.sectionBody}>
           {label(vehicle.configurationState)}
           {primaryUsage
@@ -241,23 +305,33 @@ export default function VehicleOverviewScreen() {
               params: { vehicleId },
             })
           }
-          style={styles.secondaryButton}
+          tone="secondary"
         >
-          <ButtonText style={styles.secondaryText}>
-            Edit configuration
-          </ButtonText>
+          <ButtonText>Edit configuration</ButtonText>
         </Button>
-      </OverviewSection>
+      </Disclosure>
 
       <OverviewSection
-        emptyBody="No safety, blocker, or priority items recorded."
+        compact
+        emptyBody="Review recorded Issues and Tasks in Work."
         title="Needs Attention"
       />
       <OverviewSection
-        emptyBody="No active work is linked to this vehicle."
+        compact
+        emptyBody="Open Work to review your active Tasks and Work Plans."
         title="Current Work"
       />
-      <OverviewSection title={`Parts Ready (${readyParts.length})`}>
+      <Button tone="secondary" onPress={() => router.push('/work')}>
+        <ButtonText>Review Garage work</ButtonText>
+      </Button>
+      <OverviewSection
+        compact={readyParts.length === 0}
+        title={
+          readyParts.length
+            ? `Parts Ready (${readyParts.length})`
+            : 'Parts Ready'
+        }
+      >
         {readyParts.length === 0 ? (
           <Text style={styles.sectionBody}>
             No ready-to-install parts are linked to this vehicle.
@@ -273,45 +347,128 @@ export default function VehicleOverviewScreen() {
                   params: { vehiclePartId: vehiclePart.id },
                 })
               }
-              style={styles.secondaryButton}
+              tone="secondary"
             >
-              <ButtonText style={styles.secondaryText}>
+              <ButtonText>
                 {part.name} · Qty {vehiclePart.quantity}
               </ButtonText>
             </Button>
           ))
         )}
+        <View style={styles.actions}>
+          <Button
+            style={styles.action}
+            accessibilityLabel="View Parts for this vehicle"
+            onPress={() =>
+              router.push({ pathname: '/parts', params: { vehicleId } })
+            }
+            tone="secondary"
+          >
+            <ButtonText>View all Parts</ButtonText>
+          </Button>
+          <Button
+            style={styles.action}
+            accessibilityLabel="Add Part for this vehicle"
+            onPress={() =>
+              router.push({ pathname: '/parts/new', params: { vehicleId } })
+            }
+            tone="secondary"
+          >
+            <ButtonText>+ Add Part</ButtonText>
+          </Button>
+        </View>
+      </OverviewSection>
+      <OverviewSection compact={!upcomingEvent} title="Upcoming Event">
+        {eventError ? (
+          <Text style={styles.error}>{eventError}</Text>
+        ) : upcomingEvent ? (
+          <>
+            <Text style={styles.sectionBody}>
+              {upcomingEvent.name} · {upcomingEvent.eventOn}
+            </Text>
+            <Button
+              tone="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/events/[eventId]',
+                  params: { eventId: upcomingEvent.id },
+                })
+              }
+            >
+              <ButtonText>View Event preparation</ButtonText>
+            </Button>
+          </>
+        ) : (
+          <Text style={styles.sectionBody}>
+            Create an Event to organize this Vehicle’s preparation.
+          </Text>
+        )}
         <Button
-          accessibilityLabel="View Parts for this vehicle"
+          tone="secondary"
           onPress={() =>
-            router.push({ pathname: '/parts', params: { vehicleId } })
+            router.push({ pathname: '/events/new', params: { vehicleId } })
           }
-          style={styles.secondaryButton}
         >
-          <ButtonText style={styles.secondaryText}>View all Parts</ButtonText>
-        </Button>
-        <Button
-          accessibilityLabel="Add Part for this vehicle"
-          onPress={() =>
-            router.push({ pathname: '/parts/new', params: { vehicleId } })
-          }
-          style={styles.secondaryButton}
-        >
-          <ButtonText style={styles.secondaryText}>+ Add Part</ButtonText>
+          <ButtonText>+ Create Event</ButtonText>
         </Button>
       </OverviewSection>
       <OverviewSection
-        emptyBody="No upcoming event is linked to this vehicle."
-        title="Upcoming Event"
-      />
-      <OverviewSection
         emptyBody="No maintenance status recorded. Unknown history is not overdue."
         title="Maintenance"
-      />
-      <OverviewSection
-        emptyBody="No completed work history is recorded yet."
-        title="Recent History"
-      />
+      >
+        <Text style={styles.sectionBody}>
+          Unknown history is not overdue. Record what you know in the
+          maintenance baseline.
+        </Text>
+        <Button
+          accessibilityLabel="View Maintenance"
+          onPress={() =>
+            router.push({
+              pathname: '/vehicles/[vehicleId]/maintenance',
+              params: { vehicleId },
+            })
+          }
+          tone="secondary"
+        >
+          <ButtonText>View Maintenance</ButtonText>
+        </Button>
+        <Button
+          accessibilityLabel="Set maintenance baseline"
+          onPress={() =>
+            router.push({
+              pathname: '/vehicles/[vehicleId]/maintenance-baseline',
+              params: { vehicleId },
+            })
+          }
+          tone="secondary"
+        >
+          <ButtonText>Set maintenance baseline</ButtonText>
+        </Button>
+      </OverviewSection>
+      <OverviewSection compact={history.length === 0} title="Recent History">
+        {historyError ? (
+          <Text style={styles.error}>{historyError}</Text>
+        ) : history.length === 0 ? (
+          <Text style={styles.sectionBody}>No history recorded yet.</Text>
+        ) : null}
+        {history.map((entry) => (
+          <Text key={`${entry.type}:${entry.id}`} style={styles.sectionBody}>
+            {entry.title}
+          </Text>
+        ))}
+        <Button
+          accessibilityLabel="View Vehicle History"
+          onPress={() =>
+            router.push({
+              pathname: '/vehicles/[vehicleId]/history',
+              params: { vehicleId },
+            })
+          }
+          tone="secondary"
+        >
+          <ButtonText>View Vehicle History</ButtonText>
+        </Button>
+      </OverviewSection>
 
       <Button
         accessibilityLabel="Plan My Next Work Session"
@@ -321,38 +478,46 @@ export default function VehicleOverviewScreen() {
             params: { vehicleId },
           })
         }
-        style={styles.planButton}
+        tone="secondary"
       >
-        <ButtonText style={styles.planText}>
-          Plan My Next Work Session
-        </ButtonText>
+        <ButtonText>Plan My Next Work Session</ButtonText>
       </Button>
 
-      <View style={styles.mileageForm}>
-        <Text style={styles.label}>Current mileage</Text>
-        <TextInput
-          accessibilityLabel="Current mileage"
-          keyboardType="number-pad"
-          onChangeText={setMileage}
-          style={styles.input}
-          value={mileage}
-        />
-        <Button
-          accessibilityLabel="Update mileage"
-          accessibilityState={{ disabled: savingMileage }}
-          disabled={savingMileage}
-          onPress={() => void updateMileage()}
-          style={styles.secondaryButton}
-        >
-          {savingMileage ? (
-            <ActivityIndicator color={tokens.colors.text} />
-          ) : (
-            <ButtonText style={styles.secondaryText}>Update mileage</ButtonText>
-          )}
-        </Button>
-      </View>
+      <Disclosure
+        title="Update mileage"
+        expanded={showMileage || savingMileage}
+        onToggle={() => setShowMileage(!showMileage)}
+      >
+        <View style={styles.mileageForm}>
+          <Text style={styles.label}>Current mileage</Text>
+          <TextInput
+            accessibilityLabel="Current mileage"
+            keyboardType="number-pad"
+            onChangeText={setMileage}
+            style={styles.input}
+            value={mileage}
+          />
+          <Button
+            accessibilityLabel="Update mileage"
+            accessibilityState={{ disabled: savingMileage }}
+            disabled={savingMileage}
+            onPress={() => void updateMileage()}
+            tone="primary"
+          >
+            {savingMileage ? (
+              <ActivityIndicator color={tokens.colors.text} />
+            ) : (
+              <ButtonText>Update mileage</ButtonText>
+            )}
+          </Button>
+        </View>
+      </Disclosure>
 
-      <OverviewSection title="Vehicle settings">
+      <Disclosure
+        title="Vehicle settings"
+        expanded={showSettings || !!confirmation || !!lifecycleAction}
+        onToggle={() => setShowSettings(!showSettings)}
+      >
         <Text style={styles.sectionBody}>
           Archiving hides this vehicle from the active Garage while preserving
           its history.
@@ -362,14 +527,12 @@ export default function VehicleOverviewScreen() {
           accessibilityState={{ disabled: Boolean(lifecycleAction) }}
           disabled={Boolean(lifecycleAction)}
           onPress={() => setConfirmation('archive')}
-          style={styles.secondaryButton}
+          tone="secondary"
         >
           {lifecycleAction === 'archive' ? (
             <ActivityIndicator color={tokens.colors.text} />
           ) : (
-            <ButtonText style={styles.secondaryText}>
-              Archive vehicle
-            </ButtonText>
+            <ButtonText>Archive vehicle</ButtonText>
           )}
         </Button>
         <Button
@@ -377,14 +540,12 @@ export default function VehicleOverviewScreen() {
           accessibilityState={{ disabled: Boolean(lifecycleAction) }}
           disabled={Boolean(lifecycleAction)}
           onPress={() => setConfirmation('delete')}
-          style={styles.deleteButton}
+          tone="danger"
         >
           {lifecycleAction === 'delete' ? (
             <ActivityIndicator color="#ffffff" />
           ) : (
-            <ButtonText style={styles.deleteText}>
-              Permanently delete vehicle
-            </ButtonText>
+            <ButtonText>Permanently delete vehicle</ButtonText>
           )}
         </Button>
         {confirmation ? (
@@ -412,12 +573,12 @@ export default function VehicleOverviewScreen() {
                   ? void archiveVehicle()
                   : void deleteVehicle()
               }
-              style={styles.deleteButton}
+              tone="danger"
             >
               {lifecycleAction ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <ButtonText style={styles.deleteText}>
+                <ButtonText>
                   {confirmation === 'archive'
                     ? 'Confirm archive'
                     : 'Delete permanently'}
@@ -429,15 +590,15 @@ export default function VehicleOverviewScreen() {
               accessibilityState={{ disabled: Boolean(lifecycleAction) }}
               disabled={Boolean(lifecycleAction)}
               onPress={() => setConfirmation(null)}
-              style={styles.secondaryButton}
+              tone="secondary"
             >
-              <ButtonText style={styles.secondaryText}>Cancel</ButtonText>
+              <ButtonText>Cancel</ButtonText>
             </Button>
           </View>
         ) : null}
-      </OverviewSection>
+      </Disclosure>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -447,6 +608,8 @@ function label(value: string) {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  action: { flexGrow: 1, flexBasis: 120 },
   container: { backgroundColor: tokens.colors.background, flex: 1 },
   content: {
     alignItems: 'stretch',
@@ -466,15 +629,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
   },
-  deleteButton: {
-    alignItems: 'center',
-    backgroundColor: '#b91c1c',
-    borderRadius: tokens.radius,
-    marginTop: 10,
-    minHeight: 48,
-    padding: 13,
-  },
-  deleteText: { color: '#ffffff', fontWeight: '700' },
   error: { color: '#b91c1c', fontSize: 16 },
   eyebrow: {
     color: tokens.colors.accent,
@@ -507,30 +661,12 @@ const styles = StyleSheet.create({
     padding: tokens.spacing.md,
     width: '100%',
   },
-  planButton: {
-    alignItems: 'center',
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    minHeight: 48,
-    padding: 14,
-  },
-  planText: { color: '#ffffff', fontWeight: '700' },
   sectionBody: {
     color: tokens.colors.muted,
     fontSize: 15,
     lineHeight: 22,
     marginTop: 8,
   },
-  secondaryButton: {
-    alignItems: 'center',
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    marginTop: 10,
-    minHeight: 48,
-    padding: 13,
-  },
-  secondaryText: { color: tokens.colors.text, fontWeight: '700' },
   title: {
     color: tokens.colors.text,
     fontSize: 28,

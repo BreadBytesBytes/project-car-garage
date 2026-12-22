@@ -44,3 +44,24 @@ test('maintenance baseline preserves unknown without inventing due state', async
   assert.equal(calls[1].name, 'save_vehicle_maintenance_baseline');
   assert.equal(calls[1].input.baseline_status, 'unknown');
 });
+
+test('baseline validates classifications and field lengths before saving', async () => {
+  const service = new SupabaseMaintenanceBaselineService({
+    async rpc() {
+      assert.fail('invalid baseline mutation');
+    },
+  });
+  const valid = { itemKey: 'service', label: 'Service', status: 'unknown' };
+  for (const override of [
+    { itemKey: '' },
+    { itemKey: 'x'.repeat(101) },
+    { label: 'x'.repeat(201) },
+    { status: 'overdue' },
+    { notes: 'x'.repeat(10001) },
+  ])
+    assert.equal(
+      (await service.saveBaselineEntry(vehicleId, { ...valid, ...override }))
+        .error.code,
+      'VALIDATION',
+    );
+});

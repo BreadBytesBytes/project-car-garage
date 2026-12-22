@@ -1,10 +1,9 @@
+import { FormScrollView } from '@project-car-garage/ui';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -66,10 +65,7 @@ export default function RecoverAccountScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
-    >
+    <FormScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Recover your account</Text>
       <Text style={styles.body}>
         Enter your email to reset your password or resend account confirmation.
@@ -134,7 +130,7 @@ export default function RecoverAccountScreen() {
       >
         <Text>Back to sign in</Text>
       </Pressable>
-    </KeyboardAvoidingView>
+    </FormScrollView>
   );
 }
 
@@ -156,7 +152,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },

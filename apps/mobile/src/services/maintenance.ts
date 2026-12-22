@@ -67,7 +67,16 @@ export class SupabaseMaintenanceBaselineService implements MaintenanceBaselineSe
     vehicleId: Uuid,
     input: SaveMaintenanceBaselineEntryInput,
   ) {
-    if (!input.itemKey.trim() || !input.label.trim()) {
+    if (
+      !input.itemKey.trim() ||
+      input.itemKey.trim().length > 100 ||
+      !input.label.trim() ||
+      input.label.trim().length > 200 ||
+      !['known', 'unknown', 'needs_attention', 'not_applicable'].includes(
+        input.status,
+      ) ||
+      (input.notes?.length ?? 0) > 10000
+    ) {
       return serviceFailure(
         'VALIDATION',
         'Baseline key and label are required.',

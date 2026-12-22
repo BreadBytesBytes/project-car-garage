@@ -4,7 +4,7 @@ import type {
   Uuid,
 } from '@project-car-garage/domain';
 import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
@@ -42,6 +42,7 @@ type PendingAction = Readonly<{
 
 export default function GarageInboxScreen() {
   const router = useRouter();
+  const { inboxItemId } = useLocalSearchParams<{ inboxItemId?: string }>();
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<readonly InboxItem[]>([]);
   const [localAttachments, setLocalAttachments] = useState<
@@ -62,16 +63,23 @@ export default function GarageInboxScreen() {
     }
     setError(null);
     setLoading(true);
+    setItems([]);
     try {
       const sync = await syncPendingInbox(supabase);
-      const result = await new SupabaseInboxService(supabase).list();
+      const service = new SupabaseInboxService(supabase);
+      const result = inboxItemId
+        ? await service.get(inboxItemId as Uuid)
+        : await service.list();
       if (!result.ok) {
         setError(result.error.message);
         return;
       }
-      setItems(result.data);
+      const visibleItems = Array.isArray(result.data)
+        ? result.data
+        : [result.data];
+      setItems(visibleItems);
       const attachmentsByInbox: Record<string, readonly LocalAttachment[]> = {};
-      for (const item of result.data) {
+      for (const item of visibleItems) {
         attachmentsByInbox[item.id] = await localAttachmentStore.listForInbox(
           item.id,
         );
@@ -87,7 +95,7 @@ export default function GarageInboxScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [inboxItemId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -167,7 +175,11 @@ export default function GarageInboxScreen() {
       ) : items.length === 0 ? (
         <EmptyState
           body="New captures will appear here when you choose to organize them."
-          title="Nothing waiting for review"
+          title={
+            inboxItemId
+              ? 'Saved capture not found'
+              : 'Nothing waiting for review'
+          }
         />
       ) : (
         items.map((item) => (
@@ -177,6 +189,16 @@ export default function GarageInboxScreen() {
             localAttachments={localAttachments[item.id] ?? []}
             onOpenUrl={openUrl}
             onSelectAction={(action) => {
+              if (action?.destination === 'research') {
+                router.push({
+                  pathname: '/references/new',
+                  params: {
+                    inboxItemId: item.id,
+                    ...(item.vehicleId ? { vehicleId: item.vehicleId } : {}),
+                  },
+                });
+                return;
+              }
               if (action?.destination === 'issue') {
                 router.push({
                   pathname: '/issues/new',
@@ -254,75 +276,87 @@ function InboxCard({
           Some attachment previews are unavailable on this device.
         </Text>
       ) : null}
-      <Text style={styles.suggestion}>
-        {item.suggestedType
-          ? `Suggested destination: ${destinationLabel(item.suggestedType)} (advisory only)`
-          : 'Suggested destination: none yet — choose manually.'}
-      </Text>
-      <Text style={styles.actionLabel}>Classify as</Text>
-      <View style={styles.destinationRow}>
-        {destinations.map((destination) => (
+      {item.status === 'active' ? (
+        <>
+          <Text style={styles.suggestion}>
+            {item.suggestedType
+              ? `Suggested destination: ${destinationLabel(item.suggestedType)} (advisory only)`
+              : 'Suggested destination: none yet — choose manually.'}
+          </Text>
+          <Text style={styles.actionLabel}>Classify as</Text>
+          <View style={styles.destinationRow}>
+            {destinations.map((destination) => (
+              <Button
+                accessibilityLabel={`Classify capture as ${destination.label}`}
+                disabled={working}
+                key={destination.type}
+                onPress={() =>
+                  onSelectAction({
+                    itemId: item.id,
+                    destination: destination.type,
+                  })
+                }
+                style={styles.destinationButton}
+              >
+                <ButtonText style={styles.destinationText}>
+                  {destination.label}
+                </ButtonText>
+              </Button>
+            ))}
+          </View>
           <Button
-            accessibilityLabel={`Classify capture as ${destination.label}`}
+            accessibilityLabel="Dismiss Inbox capture"
             disabled={working}
-            key={destination.type}
             onPress={() =>
-              onSelectAction({
-                itemId: item.id,
-                destination: destination.type,
-              })
+              onSelectAction({ itemId: item.id, destination: null })
             }
-            style={styles.destinationButton}
+            style={styles.dismissButton}
           >
-            <ButtonText style={styles.destinationText}>
-              {destination.label}
+            <ButtonText style={styles.dismissText}>
+              Dismiss from Inbox
             </ButtonText>
           </Button>
-        ))}
-      </View>
-      <Button
-        accessibilityLabel="Dismiss Inbox capture"
-        disabled={working}
-        onPress={() => onSelectAction({ itemId: item.id, destination: null })}
-        style={styles.dismissButton}
-      >
-        <ButtonText style={styles.dismissText}>Dismiss from Inbox</ButtonText>
-      </Button>
-      {pendingAction ? (
-        <View style={styles.confirmation}>
-          <Text style={styles.confirmationTitle}>
-            {pendingAction.destination
-              ? `Classify as ${destinationLabel(pendingAction.destination)}?`
-              : 'Dismiss this capture?'}
-          </Text>
-          <Text style={styles.meta}>
-            The original text, link, attachments, and context will remain
-            preserved.
-          </Text>
-          <View style={styles.confirmationActions}>
-            <Button
-              accessibilityLabel="Confirm Inbox action"
-              disabled={working}
-              onPress={() => void onConfirm(pendingAction)}
-              style={styles.confirmButton}
-            >
-              {working ? (
-                <ActivityIndicator color="#ffffff" />
-              ) : (
-                <ButtonText style={styles.confirmText}>Confirm</ButtonText>
-              )}
-            </Button>
-            <Button
-              accessibilityLabel="Cancel Inbox action"
-              disabled={working}
-              onPress={() => onSelectAction(null)}
-              style={styles.cancelButton}
-            >
-              <ButtonText style={styles.cancelText}>Cancel</ButtonText>
-            </Button>
-          </View>
-        </View>
-      ) : null}
+          {pendingAction ? (
+            <View style={styles.confirmation}>
+              <Text style={styles.confirmationTitle}>
+                {pendingAction.destination
+                  ? `Classify as ${destinationLabel(pendingAction.destination)}?`
+                  : 'Dismiss this capture?'}
+              </Text>
+              <Text style={styles.meta}>
+                The original text, link, attachments, and context will remain
+                preserved.
+              </Text>
+              <View style={styles.confirmationActions}>
+                <Button
+                  accessibilityLabel="Confirm Inbox action"
+                  disabled={working}
+                  onPress={() => void onConfirm(pendingAction)}
+                  style={styles.confirmButton}
+                >
+                  {working ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <ButtonText style={styles.confirmText}>Confirm</ButtonText>
+                  )}
+                </Button>
+                <Button
+                  accessibilityLabel="Cancel Inbox action"
+                  disabled={working}
+                  onPress={() => onSelectAction(null)}
+                  style={styles.cancelButton}
+                >
+                  <ButtonText style={styles.cancelText}>Cancel</ButtonText>
+                </Button>
+              </View>
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <Text style={styles.meta}>
+          Saved as {item.processedDestinationType ?? item.status}
+        </Text>
+      )}
     </View>
   );
 }

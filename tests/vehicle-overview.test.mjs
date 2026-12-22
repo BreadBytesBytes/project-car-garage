@@ -31,6 +31,7 @@ test('Vehicle Overview empty states avoid inventing status', async () => {
   );
 
   assert.match(screen, /Unknown history is not overdue/);
-  assert.match(screen, /No safety, blocker, or priority items recorded/);
+  assert.match(screen, /Review recorded Issues and Tasks in Work/);
+  assert.doesNotMatch(screen, /No safety, blocker, or priority items recorded/);
   assert.doesNotMatch(screen, /health percentage|health score/i);
 });

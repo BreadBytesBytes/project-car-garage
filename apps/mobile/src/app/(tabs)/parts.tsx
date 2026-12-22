@@ -6,7 +6,13 @@ import {
   type Vehicle,
   type VehiclePartDetail,
 } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  EmptyState,
+  tokens,
+} from '@project-car-garage/ui';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -92,9 +98,8 @@ export default function PartsScreen() {
   }
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <View style={styles.header}>
@@ -228,7 +233,7 @@ export default function PartsScreen() {
           ))}
         </View>
       ))}
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

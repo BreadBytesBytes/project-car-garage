@@ -14,10 +14,6 @@ const descriptions: Record<FeatureFlagKey, { label: string; detail: string }> =
       label: 'Native share',
       detail: 'Experimental receive-from-share-sheet entry points.',
     },
-    knowledge: {
-      label: 'Knowledge',
-      detail: 'Experimental knowledge placeholders and navigation.',
-    },
     debugScoring: {
       label: 'Debug scoring',
       detail: 'Private recommendation scoring details for development.',

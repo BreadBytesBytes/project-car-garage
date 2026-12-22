@@ -16,6 +16,7 @@ export type WorkPlan = Readonly<
   EntityTimestamps & {
     id: Uuid;
     vehicleId: Uuid;
+    eventId: Uuid | null;
     title: string;
     status: WorkPlanStatus;
     plannedDate: string | null;
@@ -61,6 +62,7 @@ export type WorkPlanDetail = Readonly<{
 
 export type CreateWorkPlanInput = Readonly<{
   vehicleId: Uuid;
+  eventId?: Uuid;
   title: string;
   taskIds: readonly Uuid[];
   plannedDate?: string;

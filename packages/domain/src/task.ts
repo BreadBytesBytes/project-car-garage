@@ -119,6 +119,14 @@ export type TaskDetail = Readonly<{
   partRequirements: readonly TaskPartRequirement[];
   relatedTasks: readonly Task[];
   blockingTasks: readonly Task[];
+  knowledgeSources?: readonly TaskKnowledgeSource[];
+}>;
+
+export type TaskKnowledgeSource = Readonly<{
+  claimId: Uuid;
+  title: string;
+  version: number;
+  urls: readonly string[];
 }>;
 
 export type TaskReadinessInput = Readonly<{

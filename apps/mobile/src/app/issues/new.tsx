@@ -1,15 +1,21 @@
 import type {
   InboxItem,
+  MaintenanceInspectionObservation,
   IssueSeverity,
   Uuid,
   Vehicle,
 } from '@project-car-garage/domain';
-import { Button, ButtonText, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  Disclosure,
+  tokens,
+} from '@project-car-garage/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -20,6 +26,7 @@ import { supabase } from '../../lib/supabase';
 import { SupabaseInboxService } from '../../services/inbox';
 import { SupabaseIssueService } from '../../services/issues';
 import { SupabaseVehicleService } from '../../services/vehicles';
+import { SupabaseMaintenanceService } from '../../services/maintenanceRules';
 
 const severities: readonly Readonly<{
   value: IssueSeverity;
@@ -44,6 +51,7 @@ export default function NewIssueScreen() {
   const params = useLocalSearchParams<{
     inboxItemId?: string;
     vehicleId?: string;
+    inspectionObservationId?: string;
   }>();
   const router = useRouter();
   const [componentArea, setComponentArea] = useState('');
@@ -55,11 +63,15 @@ export default function NewIssueScreen() {
   const [saving, setSaving] = useState(false);
   const [severity, setSeverity] = useState<IssueSeverity>('unassessed');
   const [sourceCapture, setSourceCapture] = useState<InboxItem | null>(null);
+  const [sourceInspection, setSourceInspection] =
+    useState<MaintenanceInspectionObservation | null>(null);
   const [title, setTitle] = useState('');
   const [vehicleId, setVehicleId] = useState(params.vehicleId ?? '');
   const [vehicles, setVehicles] = useState<readonly Vehicle[]>([]);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void (async () => {
       if (!supabase) {
         setError('Supabase is not configured.');
@@ -67,12 +79,25 @@ export default function NewIssueScreen() {
         return;
       }
       try {
-        const [vehicleResult, inboxResult] = await Promise.all([
-          new SupabaseVehicleService(supabase).listVehicles(),
-          params.inboxItemId
-            ? new SupabaseInboxService(supabase).list(true)
-            : Promise.resolve(null),
-        ]);
+        if (params.inboxItemId && params.inspectionObservationId) {
+          setError('Choose a single source for this Issue.');
+          return;
+        }
+        const [vehicleResult, inboxResult, inspectionResult] =
+          await Promise.all([
+            new SupabaseVehicleService(supabase).listVehicles(),
+            params.inboxItemId
+              ? new SupabaseInboxService(supabase).list(true)
+              : Promise.resolve(null),
+            params.inspectionObservationId
+              ? new SupabaseMaintenanceService(
+                  supabase,
+                ).getInspectionObservation(
+                  params.inspectionObservationId as Uuid,
+                )
+              : Promise.resolve(null),
+          ]);
+        if (!active) return;
         if (!vehicleResult.ok) {
           setError(vehicleResult.error.message);
           return;
@@ -94,22 +119,58 @@ export default function NewIssueScreen() {
             return;
           }
           setSourceCapture(capture);
+          setShowDetails(true);
           if (capture.vehicleId) setVehicleId(capture.vehicleId);
           if (capture.rawText) {
             setTitle(capture.rawText.slice(0, 200));
             if (capture.rawText.length > 200) setDescription(capture.rawText);
           }
         }
+        if (inspectionResult) {
+          if (!inspectionResult.ok) {
+            setError(inspectionResult.error.message);
+            return;
+          }
+          const observation = inspectionResult.data;
+          if (observation.outcome !== 'needs_attention') {
+            setError(
+              'This inspection does not have a Needs Attention observation.',
+            );
+            return;
+          }
+          setSourceInspection(observation);
+          setShowDetails(true);
+          setVehicleId(observation.vehicleId);
+          setTitle(`${observation.ruleTitle}: needs attention`.slice(0, 200));
+          setDescription(observation.notes ?? '');
+          setObservedDate(observation.observedOn);
+          const vehicle = vehicleResult.data.find(
+            (candidate) => candidate.id === observation.vehicleId,
+          );
+          if (vehicle?.mileageUnit === observation.mileageUnit)
+            setObservedMileage(String(observation.mileage));
+        }
       } catch {
-        setError('Unable to prepare the Issue form. Try again.');
+        if (active) setError('Unable to prepare the Issue form. Try again.');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     })();
-  }, [params.inboxItemId, params.vehicleId]);
+    return () => {
+      active = false;
+    };
+  }, [params.inboxItemId, params.vehicleId, params.inspectionObservationId]);
 
   async function save() {
     if (!supabase) return;
+    if (
+      params.inspectionObservationId &&
+      (sourceInspection?.id !== params.inspectionObservationId ||
+        params.inboxItemId)
+    ) {
+      setError('Reload the inspection observation before saving.');
+      return;
+    }
     if (!vehicleId) {
       setError('Choose the Vehicle where you observed this Issue.');
       return;
@@ -149,9 +210,8 @@ export default function NewIssueScreen() {
   }
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.title}>Record an observation</Text>
@@ -169,6 +229,18 @@ export default function NewIssueScreen() {
           </Text>
         </View>
       ) : null}
+      {sourceInspection ? (
+        <View style={styles.sourceCard}>
+          <Text style={styles.label}>Inspection observation</Text>
+          <Text style={styles.body}>
+            {sourceInspection.ruleTitle}: Needs Attention
+          </Text>
+          <Text style={styles.helper}>
+            Review and edit the observation below. An Issue is created only when
+            you save.
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.label}>Vehicle</Text>
       {vehicles.length === 0 ? (
         <View style={styles.sourceCard}>
@@ -177,9 +249,9 @@ export default function NewIssueScreen() {
           </Text>
           <Button
             onPress={() => router.replace('/vehicles/new')}
-            style={styles.option}
+            tone="secondary"
           >
-            <ButtonText style={styles.optionText}>Add vehicle</ButtonText>
+            <ButtonText>Add vehicle</ButtonText>
           </Button>
         </View>
       ) : null}
@@ -188,12 +260,14 @@ export default function NewIssueScreen() {
           <Button
             accessibilityLabel={`Choose ${vehicle.nickname || `${vehicle.year} ${vehicle.make} ${vehicle.model}`}`}
             key={vehicle.id}
-            onPress={() => setVehicleId(vehicle.id)}
-            style={
-              vehicleId === vehicle.id ? styles.selectedOption : styles.option
+            disabled={
+              !!sourceInspection && vehicle.id !== sourceInspection.vehicleId
             }
+            onPress={() => setVehicleId(vehicle.id)}
+            tone="selection"
+            accessibilityState={{ selected: vehicleId === vehicle.id }}
           >
-            <ButtonText style={styles.optionText}>
+            <ButtonText>
               {vehicle.nickname ||
                 `${vehicle.year} ${vehicle.make} ${vehicle.model}`}
             </ButtonText>
@@ -225,53 +299,58 @@ export default function NewIssueScreen() {
             accessibilityLabel={`Set severity ${option.label}`}
             key={option.value}
             onPress={() => setSeverity(option.value)}
-            style={
-              severity === option.value ? styles.selectedOption : styles.option
-            }
+            tone="selection"
+            accessibilityState={{ selected: severity === option.value }}
           >
-            <ButtonText style={styles.optionText}>{option.label}</ButtonText>
+            <ButtonText>{option.label}</ButtonText>
           </Button>
         ))}
       </View>
-      <Text style={styles.label}>Observed date</Text>
-      <TextInput
-        accessibilityLabel="Issue observed date"
-        onChangeText={setObservedDate}
-        placeholder="YYYY-MM-DD"
-        style={styles.input}
-        value={observedDate}
-      />
-      <Text style={styles.label}>Observed mileage (optional)</Text>
-      <TextInput
-        accessibilityLabel="Issue observed mileage"
-        keyboardType="number-pad"
-        onChangeText={setObservedMileage}
-        style={styles.input}
-        value={observedMileage}
-      />
-      <Text style={styles.label}>Component area (optional)</Text>
-      <TextInput
-        accessibilityLabel="Issue component area"
-        maxLength={100}
-        onChangeText={setComponentArea}
-        placeholder="Rear suspension"
-        style={styles.input}
-        value={componentArea}
-      />
+      <Disclosure
+        title="Observation details (optional)"
+        expanded={showDetails || !!error}
+        onToggle={() => setShowDetails(!showDetails)}
+      >
+        <Text style={styles.label}>Observed date</Text>
+        <TextInput
+          accessibilityLabel="Issue observed date"
+          onChangeText={setObservedDate}
+          placeholder="YYYY-MM-DD"
+          style={styles.input}
+          value={observedDate}
+        />
+        <Text style={styles.label}>Observed mileage (optional)</Text>
+        <TextInput
+          accessibilityLabel="Issue observed mileage"
+          keyboardType="number-pad"
+          onChangeText={setObservedMileage}
+          style={styles.input}
+          value={observedMileage}
+        />
+        <Text style={styles.label}>Component area (optional)</Text>
+        <TextInput
+          accessibilityLabel="Issue component area"
+          maxLength={100}
+          onChangeText={setComponentArea}
+          placeholder="Rear suspension"
+          style={styles.input}
+          value={componentArea}
+        />
+      </Disclosure>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button
         accessibilityLabel="Create Issue"
         disabled={saving}
         onPress={() => void save()}
-        style={styles.saveButton}
+        tone="primary"
       >
         {saving ? (
           <ActivityIndicator color="#ffffff" />
         ) : (
-          <ButtonText style={styles.saveText}>Create Issue</ButtonText>
+          <ButtonText>Create Issue</ButtonText>
         )}
       </Button>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -299,31 +378,7 @@ const styles = StyleSheet.create({
   },
   label: { color: tokens.colors.text, fontSize: 15, fontWeight: '700' },
   multiline: { minHeight: 110, paddingVertical: 12, textAlignVertical: 'top' },
-  option: {
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    minHeight: 44,
-    padding: 11,
-  },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  optionText: { color: tokens.colors.text, fontWeight: '600' },
-  saveButton: {
-    alignItems: 'center',
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    minHeight: 48,
-    padding: 14,
-  },
-  saveText: { color: '#ffffff', fontWeight: '700' },
-  selectedOption: {
-    backgroundColor: '#dbeafe',
-    borderColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    borderWidth: 2,
-    minHeight: 44,
-    padding: 10,
-  },
   sourceCard: {
     backgroundColor: tokens.colors.surface,
     borderColor: tokens.colors.border,

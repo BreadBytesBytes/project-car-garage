@@ -3,6 +3,7 @@ import {
   type GarageVehicleSummary,
   type Vehicle,
   type VehiclePartDetail,
+  type GarageEvent,
 } from '@project-car-garage/domain';
 import {
   Button,
@@ -24,10 +25,12 @@ import {
 import { supabase } from '../../lib/supabase';
 import { SupabasePartService } from '../../services/parts';
 import { SupabaseVehicleService } from '../../services/vehicles';
+import { SupabaseEventService } from '../../services/events';
 
 function emptySummary(
   vehicle: Vehicle,
   parts: readonly VehiclePartDetail[],
+  events: readonly GarageEvent[],
 ): GarageVehicleSummary {
   return {
     vehicle,
@@ -39,7 +42,9 @@ function emptySummary(
       ({ vehiclePart }) =>
         vehiclePart.vehicleId === vehicle.id && vehiclePart.status === 'owned',
     ).length,
-    upcomingEventCount: 0,
+    upcomingEventCount: events.filter(
+      (event) => event.vehicleId === vehicle.id && event.isUpcoming,
+    ).length,
   };
 }
 
@@ -65,8 +70,9 @@ export default function GarageScreen() {
       void Promise.all([
         new SupabaseVehicleService(supabase).listVehicles(),
         new SupabasePartService(supabase).listVehicleParts(),
+        new SupabaseEventService(supabase).listEvents(),
       ])
-        .then(([vehicleResult, partResult]) => {
+        .then(([vehicleResult, partResult, eventResult]) => {
           if (!active) return;
           if (!vehicleResult.ok) {
             setError(vehicleResult.error.message);
@@ -74,12 +80,18 @@ export default function GarageScreen() {
             setSummaries(
               sortGarageVehicleSummaries(
                 vehicleResult.data.map((vehicle) =>
-                  emptySummary(vehicle, partResult.ok ? partResult.data : []),
+                  emptySummary(
+                    vehicle,
+                    partResult.ok ? partResult.data : [],
+                    eventResult.ok ? eventResult.data : [],
+                  ),
                 ),
               ),
             );
             if (!partResult.ok) {
               setError('Parts readiness counts are temporarily unavailable.');
+            } else if (!eventResult.ok) {
+              setError('Upcoming Events are temporarily unavailable.');
             }
           }
         })
@@ -106,12 +118,19 @@ export default function GarageScreen() {
         <Button
           accessibilityLabel="Add vehicle"
           onPress={() => router.push('/vehicles/new')}
-          style={styles.addButton}
+          tone="secondary"
         >
-          <ButtonText style={styles.addButtonText}>+ Add vehicle</ButtonText>
+          <ButtonText>+ Add vehicle</ButtonText>
         </Button>
       </View>
 
+      <Button
+        accessibilityLabel="Search Garage"
+        onPress={() => router.push('/search')}
+        tone="secondary"
+      >
+        <ButtonText>Search Garage</ButtonText>
+      </Button>
       {loading && summaries.length === 0 ? (
         <ActivityIndicator accessibilityLabel="Loading garage" size="large" />
       ) : null}
@@ -150,15 +169,6 @@ export default function GarageScreen() {
 }
 
 const styles = StyleSheet.create({
-  addButton: {
-    alignItems: 'center',
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    minHeight: 48,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-  addButtonText: { color: '#ffffff', fontWeight: '700' },
   cards: { gap: 12, width: '100%' },
   container: { backgroundColor: tokens.colors.background, flex: 1 },
   content: {

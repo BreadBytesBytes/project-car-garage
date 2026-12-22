@@ -20,6 +20,7 @@ import {
   type Uuid,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { requestReminderRefresh } from './reminderRefresh.ts';
 
 type TaskRow = {
   id: string;
@@ -64,6 +65,7 @@ type PartRequirementRow = {
   created_at: string;
 };
 type DetailRow = {
+  knowledge_sources?: TaskDetail['knowledgeSources'];
   task: TaskRow;
   blockers: BlockerRow[];
   relations: RelationRow[];
@@ -222,6 +224,7 @@ export class SupabaseTaskService implements TaskService {
       partRequirements: row.part_requirements.map(mapPartRequirement),
       relatedTasks: row.related_tasks.map(mapTask),
       blockingTasks: (row.blocking_tasks ?? []).map(mapTask),
+      knowledgeSources: row.knowledge_sources ?? [],
     };
     return serviceSuccess(detail);
   }
@@ -322,6 +325,7 @@ export class SupabaseTaskService implements TaskService {
       requested_task_id: taskId,
       ...input,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? failure(error)
       : serviceSuccess(mapTask(data as TaskRow));

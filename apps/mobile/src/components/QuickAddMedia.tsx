@@ -19,6 +19,7 @@ import {
   type LocalAttachment,
 } from '../services/attachmentQueue';
 import { preserveLocalMedia } from '../services/mediaFiles';
+import { toggleVoicePlayback } from '../services/voicePlayback';
 
 type Props = {
   attachments: readonly LocalAttachment[];
@@ -227,9 +228,9 @@ function MediaButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.mediaButton, disabled && styles.disabled]}
+      tone="secondary"
     >
-      <ButtonText style={styles.mediaButtonText}>{label}</ButtonText>
+      <ButtonText>{label}</ButtonText>
     </Button>
   );
 }
@@ -247,6 +248,7 @@ export function LocalAttachmentPreview({
     attachment.type === 'audio' ? attachment.localUri : null,
   );
   const playerState = useAudioPlayerStatus(player);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
 
   return (
     <View style={styles.preview}>
@@ -261,15 +263,25 @@ export function LocalAttachmentPreview({
           accessibilityLabel={
             playerState.playing ? 'Pause voice note' : 'Play voice note'
           }
-          onPress={() => (playerState.playing ? player.pause() : player.play())}
-          style={styles.playButton}
+          onPress={() => {
+            setPlaybackError(null);
+            void toggleVoicePlayback(player, playerState).catch(() =>
+              setPlaybackError('Unable to play this voice note.'),
+            );
+          }}
+          tone="secondary"
         >
-          <ButtonText style={styles.mediaButtonText}>
+          <ButtonText>
             {playerState.playing ? 'Pause voice note' : 'Play voice note'}
           </ButtonText>
         </Button>
       )}
       <View style={styles.previewText}>
+        {playbackError || playerState.error ? (
+          <Text accessibilityRole="alert" style={styles.status}>
+            {playbackError || 'Unable to play this voice note.'}
+          </Text>
+        ) : null}
         <Text numberOfLines={1} style={styles.fileName}>
           {attachment.fileName}
         </Text>
@@ -279,9 +291,9 @@ export function LocalAttachmentPreview({
         <Button
           accessibilityLabel={`Remove ${attachment.type}`}
           onPress={onRemove}
-          style={styles.removeButton}
+          tone="danger"
         >
-          <ButtonText style={styles.removeText}>Remove</ButtonText>
+          <ButtonText>Remove</ButtonText>
         </Button>
       ) : null}
     </View>
@@ -290,32 +302,10 @@ export function LocalAttachmentPreview({
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  disabled: { opacity: 0.55 },
   fileName: { color: tokens.colors.text, fontSize: 14, fontWeight: '600' },
   helper: { color: tokens.colors.muted, fontSize: 13, lineHeight: 19 },
   label: { color: tokens.colors.text, fontSize: 15, fontWeight: '600' },
-  mediaButton: {
-    backgroundColor: tokens.colors.surface,
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  mediaButtonText: {
-    color: tokens.colors.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
   photo: { borderRadius: 8, height: 64, width: 64 },
-  playButton: {
-    backgroundColor: tokens.colors.surface,
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    minHeight: 44,
-    paddingHorizontal: 10,
-  },
   preview: {
     alignItems: 'center',
     borderColor: tokens.colors.border,
@@ -326,12 +316,6 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   previewText: { flex: 1, gap: 3 },
-  removeButton: {
-    backgroundColor: 'transparent',
-    minHeight: 44,
-    paddingHorizontal: 8,
-  },
-  removeText: { color: '#b91c1c', fontSize: 13, fontWeight: '700' },
   section: { gap: 10 },
   status: { color: tokens.colors.muted, fontSize: 12 },
 });

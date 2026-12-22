@@ -1,0 +1,47 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local role postgres;
+grant usage on schema extensions to postgres, anon, authenticated;
+set local search_path = public, extensions, pg_catalog;
+select plan(21);
+insert into auth.users(id,email) values
+ ('a9111111-1111-4111-8111-111111111111','reminders-a@example.test'),
+ ('b9111111-1111-4111-8111-111111111111','reminders-b@example.test');
+update public.profiles set time_zone='America/La_Paz' where id='a9111111-1111-4111-8111-111111111111';
+insert into public.vehicles(id,garage_id,year,make,model,configuration_state,current_mileage,mileage_unit)
+select 'a9222222-2222-4222-8222-222222222222',id,1992,'Nissan','240SX','stock',1100,'mi' from public.garages where owner_id='a9111111-1111-4111-8111-111111111111';
+insert into public.tasks(id,vehicle_id,title,status) values('a9333333-3333-4333-8333-333333333333','a9222222-2222-4222-8222-222222222222','Confirmed work','ready');
+set local role authenticated;
+set local request.jwt.claim.sub='a9111111-1111-4111-8111-111111111111';
+select is(public.get_notification_preferences()->>'preset','normal','default notification preset is Normal');
+select lives_ok($$select public.save_notification_preferences('minimal',false,true,false,true)$$,'owner saves categories without requesting OS permission');
+select is(public.get_notification_preferences()->>'maintenance','false','advanced category choice persists');
+select throws_ok($$select public.save_notification_preferences('invalid',true,true,true,true)$$,'23514',null,'invalid preset rejected');
+select throws_ok($$select public.save_notification_preferences('off',null,true,true,true)$$,'23514',null,'null categories rejected');
+select public.create_event('a9444444-4444-4444-8444-444444444444','a9222222-2222-4222-8222-222222222222','Reminder Event','track_day',((now() at time zone 'America/La_Paz')::date+2));
+select public.set_event_task_blocker('a9444444-4444-4444-8444-444444444444','a9333333-3333-4333-8333-333333333333',true);
+select public.create_work_plan('a9222222-2222-4222-8222-222222222222','Dated work',array['a9333333-3333-4333-8333-333333333333'::uuid],((now() at time zone 'America/La_Paz')::date+2));
+select is(jsonb_array_length(public.get_notification_context()->'events'),1,'upcoming owned Event is included');
+select is(public.get_notification_context()->'events'->0->>'blockerCount','1','canonical unfinished confirmed blocker is counted');
+select is(extract(hour from ((public.get_notification_context()->'events'->0->>'dayAt')::timestamptz at time zone 'America/La_Paz')),9::numeric,'Event reminder uses account timezone at nine');
+select is(jsonb_array_length(public.get_notification_context()->'workPlans'),1,'dated unfinished work is included');
+select ok((public.get_notification_context()->>'nextMorningAt')::timestamptz>now(),'next morning is future, never replayed');
+select ok(not (public.get_notification_context()::text like '%Reminder Event%'),'notification source omits private titles');
+select public.set_event_canceled('a9444444-4444-4444-8444-444444444444',true);
+select is(jsonb_array_length(public.get_notification_context()->'events'),0,'canceled Event cancels its reminder source');
+select public.set_event_canceled('a9444444-4444-4444-8444-444444444444',false);
+set local request.jwt.claim.sub='b9111111-1111-4111-8111-111111111111';
+select is(public.get_notification_preferences()->>'preset','normal','second owner cannot see first preferences');
+select public.save_notification_preferences('off',false,false,false,false);
+select is(jsonb_array_length(public.get_notification_context()->'vehicleIds'),0,'foreign Vehicles excluded');
+select is(jsonb_array_length(public.get_notification_context()->'events'),0,'foreign Events excluded');
+select is(jsonb_array_length(public.get_notification_context()->'workPlans'),0,'foreign Work Plans excluded');
+set local request.jwt.claim.sub='a9111111-1111-4111-8111-111111111111';
+select is(public.get_notification_preferences()->>'preset','minimal','second owner save does not overwrite first preferences');
+select lives_ok($$select public.archive_vehicle('a9222222-2222-4222-8222-222222222222')$$,'owner archives Vehicle through controlled lifecycle');
+select is(jsonb_array_length(public.get_notification_context()->'events'),0,'archived Vehicle has no reminders');
+set local role anon;
+select throws_ok($$select public.get_notification_context()$$,'42501',null,'anonymous reminder context denied');
+select throws_ok($$select public.save_notification_preferences('off',false,false,false,false)$$,'42501',null,'anonymous preferences mutation denied');
+select * from finish(true);
+rollback;

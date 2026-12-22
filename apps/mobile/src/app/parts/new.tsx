@@ -6,12 +6,18 @@ import type {
   Vehicle,
   VehicleConfiguration,
 } from '@project-car-garage/domain';
-import { Button, ButtonText, EmptyState, tokens } from '@project-car-garage/ui';
+import {
+  FormScrollView,
+  Button,
+  ButtonText,
+  Disclosure,
+  EmptyState,
+  tokens,
+} from '@project-car-garage/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -73,6 +79,8 @@ export default function NewPartScreen() {
   const [quantity, setQuantity] = useState('1');
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<PartLifecycleStatus>('wanted');
+  const [showDetails, setShowDetails] = useState(false);
+  const [showFitment, setShowFitment] = useState(false);
   const [vehicleId, setVehicleId] = useState(initialVehicleId ?? '');
   const [vehicles, setVehicles] = useState<readonly Vehicle[]>([]);
 
@@ -204,9 +212,8 @@ export default function NewPartScreen() {
   }
 
   return (
-    <ScrollView
+    <FormScrollView
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
       style={styles.container}
     >
       <Text style={styles.title}>Add Part</Text>
@@ -244,53 +251,59 @@ export default function NewPartScreen() {
             value={name}
           />
         </Field>
-        <Field label="Manufacturer">
-          <TextInput
-            accessibilityLabel="Part manufacturer"
-            onChangeText={setManufacturer}
-            placeholder="Optional"
-            style={styles.input}
-            value={manufacturer}
-          />
-        </Field>
-        <Field label="Part number">
-          <TextInput
-            accessibilityLabel="Part number"
-            autoCapitalize="characters"
-            onChangeText={setPartNumber}
-            placeholder="Optional"
-            style={styles.input}
-            value={partNumber}
-          />
-        </Field>
-        <Field label="Category">
-          <TextInput
-            accessibilityLabel="Part category"
-            onChangeText={setCategory}
-            placeholder="Brakes, fluids, hardware..."
-            style={styles.input}
-            value={category}
-          />
-        </Field>
-        <Field label="Quantity">
-          <TextInput
-            accessibilityLabel="Part quantity"
-            keyboardType="number-pad"
-            onChangeText={setQuantity}
-            style={styles.input}
-            value={quantity}
-          />
-        </Field>
-        <Field label="Notes">
-          <TextInput
-            accessibilityLabel="Part notes"
-            multiline
-            onChangeText={setNotes}
-            placeholder="Optional confirmed details"
-            style={[styles.input, styles.multiline]}
-            value={notes}
-          />
-        </Field>
+        <Disclosure
+          title="Part details (optional)"
+          expanded={showDetails || !!error}
+          onToggle={() => setShowDetails(!showDetails)}
+        >
+          <Field label="Manufacturer">
+            <TextInput
+              accessibilityLabel="Part manufacturer"
+              onChangeText={setManufacturer}
+              placeholder="Optional"
+              style={styles.input}
+              value={manufacturer}
+            />
+          </Field>
+          <Field label="Part number">
+            <TextInput
+              accessibilityLabel="Part number"
+              autoCapitalize="characters"
+              onChangeText={setPartNumber}
+              placeholder="Optional"
+              style={styles.input}
+              value={partNumber}
+            />
+          </Field>
+          <Field label="Category">
+            <TextInput
+              accessibilityLabel="Part category"
+              onChangeText={setCategory}
+              placeholder="Brakes, fluids, hardware..."
+              style={styles.input}
+              value={category}
+            />
+          </Field>
+          <Field label="Quantity">
+            <TextInput
+              accessibilityLabel="Part quantity"
+              keyboardType="number-pad"
+              onChangeText={setQuantity}
+              style={styles.input}
+              value={quantity}
+            />
+          </Field>
+          <Field label="Notes">
+            <TextInput
+              accessibilityLabel="Part notes"
+              multiline
+              onChangeText={setNotes}
+              placeholder="Optional confirmed details"
+              style={[styles.input, styles.multiline]}
+              value={notes}
+            />
+          </Field>
+        </Disclosure>
       </Section>
 
       <Section title="Lifecycle">
@@ -307,7 +320,11 @@ export default function NewPartScreen() {
         </View>
       </Section>
 
-      <Section title="Fitment">
+      <Disclosure
+        title="Fitment (optional)"
+        expanded={showFitment || !!error}
+        onToggle={() => setShowFitment(!showFitment)}
+      >
         <Text style={styles.help}>
           Fitment is a recorded claim until you mark it verified.
         </Text>
@@ -369,7 +386,7 @@ export default function NewPartScreen() {
             />
           ))}
         </View>
-      </Section>
+      </Disclosure>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Button
@@ -377,15 +394,15 @@ export default function NewPartScreen() {
         accessibilityState={{ disabled: saving }}
         disabled={saving}
         onPress={() => void save()}
-        style={styles.saveButton}
+        tone="primary"
       >
         {saving ? (
           <ActivityIndicator color="#ffffff" />
         ) : (
-          <ButtonText style={styles.saveText}>Save Part</ButtonText>
+          <ButtonText>Save Part</ButtonText>
         )}
       </Button>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 
@@ -406,9 +423,9 @@ function Choice({
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}
-      style={selected ? styles.selected : styles.choice}
+      tone="selection"
     >
-      <ButtonText style={styles.choiceText}>{text}</ButtonText>
+      <ButtonText>{text}</ButtonText>
     </Button>
   );
 }
@@ -455,14 +472,6 @@ function label(value: string) {
 }
 
 const styles = StyleSheet.create({
-  choice: {
-    borderColor: tokens.colors.border,
-    borderRadius: tokens.radius,
-    borderWidth: 1,
-    minHeight: 44,
-    padding: 11,
-  },
-  choiceText: { color: tokens.colors.text, fontWeight: '600' },
   container: { backgroundColor: tokens.colors.background, flex: 1 },
   content: {
     alignSelf: 'center',
@@ -488,14 +497,6 @@ const styles = StyleSheet.create({
   label: { color: tokens.colors.text, fontSize: 15, fontWeight: '700' },
   multiline: { minHeight: 88, paddingVertical: 12, textAlignVertical: 'top' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  saveButton: {
-    alignItems: 'center',
-    backgroundColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    minHeight: 48,
-    padding: 14,
-  },
-  saveText: { color: '#ffffff', fontWeight: '700' },
   section: {
     backgroundColor: tokens.colors.surface,
     borderColor: tokens.colors.border,
@@ -505,14 +506,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   sectionTitle: { color: tokens.colors.text, fontSize: 18, fontWeight: '700' },
-  selected: {
-    backgroundColor: '#ffedd5',
-    borderColor: tokens.colors.accent,
-    borderRadius: tokens.radius,
-    borderWidth: 2,
-    minHeight: 44,
-    padding: 10,
-  },
   subtitle: { color: tokens.colors.muted, fontSize: 15, lineHeight: 22 },
   title: { color: tokens.colors.text, fontSize: 27, fontWeight: '700' },
 });
