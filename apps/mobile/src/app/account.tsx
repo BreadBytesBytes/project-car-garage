@@ -1,9 +1,9 @@
+import { FormScrollView } from '@project-car-garage/ui';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -83,7 +83,7 @@ export default function AccountScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <FormScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Account</Text>
       <Text style={styles.body}>Signed in as {session?.user.email}</Text>
 
@@ -164,7 +164,7 @@ export default function AccountScreen() {
           )}
         </Pressable>
       </View>
-    </ScrollView>
+    </FormScrollView>
   );
 }
 

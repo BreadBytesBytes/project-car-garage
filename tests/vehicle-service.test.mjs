@@ -80,3 +80,109 @@ test('VehicleService rejects bad mileage before calling the database', async () 
   assert.equal(result.error.field, 'mileage');
   assert.equal(called, false);
 });
+
+test('VehicleService permits a controlled mileage correction', async () => {
+  const calls = [];
+  const correctedRow = { ...vehicleRow, current_mileage: 149500 };
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return { data: correctedRow, error: null };
+    },
+  });
+
+  const result = await service.updateMileage(
+    vehicleRow.id,
+    149500,
+    new Date('2026-10-09T12:00:00Z'),
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.data.currentMileage, 149500);
+  assert.equal(calls[0].name, 'update_vehicle_mileage');
+  assert.equal(calls[0].input.new_mileage, 149500);
+  assert.equal(calls[0].input.measured_at, '2026-10-09T12:00:00.000Z');
+});
+
+test('VehicleService reloads and saves independent current configuration', async () => {
+  const calls = [];
+  const configuration = {
+    components: [
+      {
+        componentType: 'chassis',
+        origin: 'original',
+        model: 'S13',
+      },
+      {
+        componentType: 'engine',
+        origin: 'swapped',
+        manufacturer: 'BMW',
+        model: 'M50',
+      },
+    ],
+    modifications: [],
+    usageProfiles: [
+      { usageMode: 'street', isPrimary: true },
+      { usageMode: 'track', isPrimary: false },
+    ],
+  };
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return {
+        data: name === 'get_vehicle_configuration' ? configuration : null,
+        error: null,
+      };
+    },
+  });
+
+  const loaded = await service.getVehicleConfiguration(vehicleRow.id);
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.data.components[0].model, 'S13');
+  assert.equal(loaded.data.components[1].model, 'M50');
+
+  const saved = await service.saveVehicleConfiguration(vehicleRow.id, {
+    configurationState: 'swapped',
+    components: configuration.components,
+    modifications: [],
+    usageModes: ['street', 'track'],
+    primaryUsageMode: 'track',
+  });
+  assert.equal(saved.ok, true);
+  assert.equal(calls[1].name, 'save_vehicle_configuration');
+  assert.equal(calls[1].input.current_components[0].model, 'S13');
+  assert.equal(calls[1].input.current_components[1].model, 'M50');
+  assert.deepEqual(calls[1].input.selected_usage_modes, ['street', 'track']);
+});
+
+test('VehicleService uses controlled lifecycle operations', async () => {
+  const calls = [];
+  const service = new SupabaseVehicleService({
+    rpc: async (name, input) => {
+      calls.push({ name, input });
+      return {
+        data: name === 'archive_vehicle' ? vehicleRow : null,
+        error: null,
+      };
+    },
+  });
+
+  const archived = await service.archiveVehicle(vehicleRow.id);
+  const deleted = await service.deleteVehicle(vehicleRow.id, 'DELETE');
+
+  assert.equal(archived.ok, true);
+  assert.equal(deleted.ok, true);
+  assert.deepEqual(calls, [
+    {
+      name: 'archive_vehicle',
+      input: { requested_vehicle_id: vehicleRow.id },
+    },
+    {
+      name: 'delete_vehicle',
+      input: {
+        requested_vehicle_id: vehicleRow.id,
+        confirmation: 'DELETE',
+      },
+    },
+  ]);
+});

@@ -1,0 +1,17 @@
+{
+  "name": "@project-car-garage/recommendation-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@project-car-garage/domain": "0.0.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

@@ -105,6 +105,31 @@ Core capture should remain usable with poor connectivity. Store locally first wh
 8. Update the implementation backlog status if requested.
 9. Report deviations, assumptions, or unresolved risks.
 
+## Delivery cadence and owner testing
+
+Owner preference recorded on 2026-12-21: develop larger, coherent batches and ask
+for hands-on testing once the complete workflow is ready. Repeated acknowledgements
+and per-task "continue" handoffs require too much owner attention.
+
+- Use `docs/IMPLEMENTATION_BACKLOG.md` for the active delivery batch. Backlog tasks
+  remain implementation/review boundaries; they are not separate owner approval gates.
+- Continue through the approved batch autonomously. Keep focused changes and add/run
+  tests as each behavior is implemented; perform integration and regression checks
+  before the batch handoff. Larger batches do not defer tests to the end.
+- Progress updates are informational. Do not require acknowledgement, repeated
+  authorization already granted, or a physical-device walkthrough after each task.
+- Interrupt for a genuine blocker, a material product/architecture decision, or an
+  action outside existing authorization. Preserve required tool permission boundaries;
+  do not reset databases or modify production under development authorization.
+- At the batch boundary, provide one short end-to-end owner checklist and identify
+  the device-only checks. Keep physical acceptance pending until the owner supplies
+  evidence; automated/browser checks do not establish iPhone acceptance.
+- Prioritize interaction friction throughout the batch: one clear Save/Complete
+  action, direct reversible checklist interactions, inherited confirmed context,
+  optional detail, and passive success feedback. Avoid extra acknowledgement dialogs.
+  Preserve deliberate destructive/history-changing actions, contextual OS permissions,
+  and explicit user selection of Tasks, maintenance and Event blockers.
+
 ## Git and review
 
 - Work in focused branches/commits.

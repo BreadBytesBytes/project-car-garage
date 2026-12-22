@@ -5,13 +5,16 @@ import {
   type AddModificationInput,
   type CreateVehicleInput,
   type ReplacementComponentInput,
+  type SaveVehicleConfigurationInput,
   type ServiceResult,
   type UtcTimestamp,
   type Uuid,
   type Vehicle,
+  type VehicleConfiguration,
   type VehicleService,
 } from '@project-car-garage/domain';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { requestReminderRefresh } from './reminderRefresh.ts';
 
 type VehicleRow = {
   id: string;
@@ -157,6 +160,45 @@ export class SupabaseVehicleService implements VehicleService {
       replacement_components: components,
       added_modifications: modifications,
     });
+    if (!error) requestReminderRefresh();
+    return error ? operationFailure(error) : serviceSuccess(undefined);
+  }
+
+  async getVehicleConfiguration(vehicleId: Uuid) {
+    const { data, error } = await this.client.rpc('get_vehicle_configuration', {
+      requested_vehicle_id: vehicleId,
+    });
+    return error || !data
+      ? operationFailure(error)
+      : serviceSuccess(data as VehicleConfiguration);
+  }
+
+  async saveVehicleConfiguration(
+    vehicleId: Uuid,
+    input: SaveVehicleConfigurationInput,
+  ) {
+    if (input.usageModes.length === 0) {
+      return serviceFailure('VALIDATION', 'Choose at least one usage mode.');
+    }
+    if (
+      input.primaryUsageMode &&
+      !input.usageModes.includes(input.primaryUsageMode)
+    ) {
+      return serviceFailure(
+        'VALIDATION',
+        'Primary usage must be one of the selected modes.',
+      );
+    }
+
+    const { error } = await this.client.rpc('save_vehicle_configuration', {
+      requested_vehicle_id: vehicleId,
+      new_configuration_state: input.configurationState,
+      current_components: input.components,
+      saved_modifications: input.modifications,
+      selected_usage_modes: [...input.usageModes],
+      selected_primary_usage_mode: input.primaryUsageMode ?? null,
+    });
+    if (!error) requestReminderRefresh();
     return error ? operationFailure(error) : serviceSuccess(undefined);
   }
 
@@ -180,6 +222,7 @@ export class SupabaseVehicleService implements VehicleService {
       new_mileage: mileage,
       measured_at: timestamp.data,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? operationFailure(error)
       : serviceSuccess(mapVehicle(data as VehicleRow));
@@ -189,8 +232,18 @@ export class SupabaseVehicleService implements VehicleService {
     const { data, error } = await this.client.rpc('archive_vehicle', {
       requested_vehicle_id: vehicleId,
     });
+    if (!error && data) requestReminderRefresh();
     return error || !data
       ? operationFailure(error)
       : serviceSuccess(mapVehicle(data as VehicleRow));
+  }
+
+  async deleteVehicle(vehicleId: Uuid, confirmation: 'DELETE') {
+    const { error } = await this.client.rpc('delete_vehicle', {
+      requested_vehicle_id: vehicleId,
+      confirmation,
+    });
+    if (!error) requestReminderRefresh();
+    return error ? operationFailure(error) : serviceSuccess(undefined);
   }
 }

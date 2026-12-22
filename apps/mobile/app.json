@@ -13,6 +13,41 @@
     "web": {
       "bundler": "metro"
     },
-    "plugins": ["expo-router", "expo-sqlite"]
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-notifications",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Allow Project Car Garage to add and update calendar entries you choose.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Project Car Garage to record voice notes.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Project Car Garage to choose garage photos.",
+          "cameraPermission": "Allow Project Car Garage to take garage photos.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

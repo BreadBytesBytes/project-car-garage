@@ -151,6 +151,99 @@ Manual device validation:
 
 ## Implementation order
 
+The Phase 3 acceptance matrix, resolved review findings, and scoped deferrals are
+recorded in [docs/PHASE_3_ACCEPTANCE.md](docs/PHASE_3_ACCEPTANCE.md).
+
+After changing form layouts, check on an iPhone: open a long form (Vehicle
+configuration or a Part's retailer offer), focus a field near the bottom, and
+confirm the keyboard leaves the active field/caret visible. Move between fields
+while the keyboard is open, type several lines in Notes, and check that scrolling
+and Save remain usable. Repeat in the Quick Add modal and account forms.
+Text-entry screens use the shared `FormScrollView` with native iOS keyboard
+insets; keep the outer scrollable form free of additional keyboard padding.
+
+Vehicle Overview opens Vehicle History with Work, Issue, Part, and Configuration
+filters. Dates recorded without a time retain their original calendar date;
+timestamps render in the device timezone. Configuration snapshots are append-only
+and existing rows are labeled as snapshots rather than reconstructed changes.
+Work Record detail shows completed Task/Part snapshots, notes, photos, and playable
+voice notes. Online corrections support title, notes, and actual duration, require
+a reason, and retain original values. They preserve completion identity, dates,
+mileage, Tasks, Parts, and media relationships. Full-text history search belongs to
+P3-08; Maintenance and Event entries arrive with Phase 4.
+
+Work Mode photo/audio uploads that finish after completion automatically target
+the completed Work Record. Converting the original capture into an Issue preserves
+that historical media link. The media repair migration also restores existing
+delayed session uploads without discarding their original capture/Issue context.
+Failed saved voice playback exposes **Retry attachment** to reload its private URL.
+Both local and saved voice notes rewind after finishing so they can be played again;
+pausing and resuming preserves the current position. Work Plan completion is
+serialized per Vehicle so overlapping plans cannot complete a shared Task twice.
+The optional local check `node scripts/check-completion-concurrency.mjs` verifies
+this with two PostgreSQL sessions and deletes only its synthetic fixture afterward.
+
+Search Garage is available from Garage and More. Vehicle Overview and History
+open the same search with that Vehicle selected; use **Search whole garage** to
+broaden the scope, then submit the query again. Search runs online through
+PostgreSQL full-text search with literal matching for part numbers and URLs,
+returning at most 50 matches in a deterministic order. It includes existing
+Vehicles, Issues, Tasks, Work Plans, vehicle Parts, Work Records and their
+historical snapshots, configuration history, notes/available transcripts,
+and saved Inbox text/URLs (including processed private references). Results open
+their existing detail screens; processed captures open without classification
+controls. Each query runs under the caller's existing RLS policies. No AI calls,
+new transcription, or automatic source extraction are involved. Search for
+Maintenance, Events, and Knowledge will be added with their feature phases.
+
+P4-01 adds the protected Maintenance rule/instance schema and deterministic
+calculation engine. It retains original recommendations and per-instance versions,
+keeps missing service history unknown, and supports mileage/time/Event/manual
+triggers with independent component applicability. P4-02 adds **Set maintenance
+baseline** from Vehicle Overview, previous-service entry, and reminder interval
+overrides that retain the original recommendation. P4-03 adds **View Maintenance**,
+per-item **Why?**, explicit Service/Inspection routines, and Good/Monitor/Needs
+Attention observations. Needs Attention can open an editable Issue draft; nothing
+creates an Issue automatically. Observations leave service intervals unchanged.
+P4-04 adds explicit **Complete maintenance**: one transaction saves a Work Record,
+installs selected Owned Parts, records work/consumables notes, and anchors the next
+instance to confirmed completion facts. Inspection completion requires a fresh
+outcome; Needs Attention remains visible for explicit Issue review. P4-04A adds
+shared button treatments, optional-detail disclosures and compact empty summaries;
+the owner accepted the improvement and cleared the
+[usability checkpoint](docs/CORE_UI_USABILITY.md) for Events. P4-05 adds Event
+creation, saved URLs, editable phased template checklists, explicit Task blocker
+confirmation and upcoming Event summaries. See the
+[Events foundation and iPhone test steps](docs/EVENTS_FOUNDATION.md).
+P4-06 combines current maintenance, work and Parts in a compact
+[Event preparation overview](docs/EVENT_PREPARATION.md). **Plan Remaining Prep**
+opens the existing planner with Event/Vehicle context and preserves the saved link;
+Tasks and blockers still require explicit selection. The P4-07..09 batch adds Event
+Day, transactional participation history, local reminders and deliberate calendar
+actions. See [the combined Phase 4 test guide](docs/PHASE_4_ACCEPTANCE.md) for
+development deployment results and the consolidated owner walkthrough. See
+[the maintenance foundation contract](docs/MAINTENANCE_ENGINE.md) for calculation
+semantics, service boundaries, and Git Bash verification commands.
+
+P5-01..04 add [Knowledge and private References](docs/KNOWLEDGE_REFERENCES.md):
+save research from Inbox or a Task, retain original URLs and context, and browse
+reviewed source-backed claims with separate evidence and current-configuration
+applicability. Knowledge is now a core screen rather than an experimental flag.
+Curated automotive content is prepared as seven sourced drafts. Source-backed
+recommendations and manual templates activate when their claims complete human
+review and publication.
+
+The [Phase 5 completion batch](docs/PHASE_5_ACCEPTANCE.md) adds curated draft
+content, manual source templates, deterministic source-backed Task suggestions,
+retained history provenance and retry-safe routine creation. The seven source
+summaries are owner-reviewed and published on development; normal operation requires no AI.
+
+Run `npm run test:acceptance` for the [automated acceptance checks](docs/AUTOMATED_TESTS.md):
+local database/RLS tests, concurrency checks, web/iOS exports and an isolated browser
+walkthrough, with reports and screenshots under `.expo/acceptance`. Docker Desktop
+must be running and Chrome or Edge installed; no account sign-in or Expo server is
+needed. CI is configured to run the same command on pull requests and `main` pushes.
+
 1. Phase 0 — Foundation
 2. Phase 1 — Garage Core
 3. Phase 2 — Capture & Work
