@@ -1,4 +1,5 @@
-import { tokens } from '@project-car-garage/ui';
+import { Button, ButtonText, tokens } from '@project-car-garage/ui';
+import { useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useFeatureFlags } from '../features/FeatureFlagProvider';
@@ -6,10 +7,6 @@ import { featureFlagKeys, type FeatureFlagKey } from '../features/featureFlags';
 
 const descriptions: Record<FeatureFlagKey, { label: string; detail: string }> =
   {
-    ai: {
-      label: 'AI features',
-      detail: 'Optional AI surfaces. Core workflows remain available when off.',
-    },
     nativeShare: {
       label: 'Native share',
       detail: 'Experimental receive-from-share-sheet entry points.',
@@ -21,6 +18,7 @@ const descriptions: Record<FeatureFlagKey, { label: string; detail: string }> =
   };
 
 export default function DeveloperScreen() {
+  const router = useRouter();
   const { flags, setFlag } = useFeatureFlags();
 
   return (
@@ -30,6 +28,9 @@ export default function DeveloperScreen() {
         These controls affect this app session only and reset when the app
         restarts. They control visibility, not server-side authorization.
       </Text>
+      <Button tone="secondary" onPress={() => router.push('/ai-settings')}>
+        <ButtonText>AI mode and server budget</ButtonText>
+      </Button>
       {featureFlagKeys.map((key) => {
         const description = descriptions[key];
         return (

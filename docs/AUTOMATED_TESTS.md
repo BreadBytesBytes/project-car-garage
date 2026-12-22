@@ -23,7 +23,7 @@ No development-account sign-in, existing Expo server or real `.env.local` is req
    assertion. It preserves the normal development build/cache and server.
 4. Runs formatting, lint, strict TypeScript and the complete automated app suite.
 5. Runs the local PostgreSQL regression/RLS suite and the Work Plan/maintenance and
-   Knowledge review concurrency checks. SQL fixtures are transactional; concurrency
+   Knowledge review and AI budget concurrency checks. SQL fixtures are transactional; concurrency
    scripts remove their disposable fixtures.
 6. Exports the iOS Hermes bundle. This checks bundling, not a signed native build.
 7. Starts a temporary loopback-only web server and a fresh headless browser profile.
@@ -34,6 +34,12 @@ No development-account sign-in, existing Expo server or real `.env.local` is req
 8. Saves a summary, per-step logs and screenshots, then closes its server/browser and
    removes its temporary browser profile. Failures return a nonzero exit code;
    remaining steps are marked skipped rather than passed.
+
+The Phase 6 browser flow also covers AI mode save/retry, rules with zero provider
+calls, an explicit request with an Off fallback, retained Inbox text, and local
+owner-checklist persistence/correction. AI calls are synthetic; no paid provider
+is contacted. In the app, **More > Test the app** holds the consolidated manual
+checklist. Browser tests leave physical iPhone acceptance pending.
 
 The browser uses synthetic responses, not real garage accounts or automotive
 claims. External browser network requests are blocked. Opening a saved URL is
@@ -74,6 +80,12 @@ Supabase credentials. It uploads only reports/logs/screenshots as `acceptance-re
 for seven days, including on failure. Generated app bundles, browser profiles and
 environment files are excluded. This workflow configuration takes effect once the
 changes are committed/pushed; a hosted CI run is not claimed by a local run.
+
+The Phase 3-5 checkpoint is pushed in [draft PR #10](https://github.com/BreadBytesBytes/project-car-garage/pull/10),
+and its [hosted CI run](https://github.com/BreadBytesBytes/project-car-garage/actions/runs/51189063057) passed.
+The Phase 6 local run passes 239 app tests, 1,007 SQL assertions, three concurrency
+checks, web/iOS exports and the expanded browser flow. Phase 6 hosted results are
+reported separately from that local evidence.
 
 The pinned Ubuntu image includes Chrome/Chromium/Edge, and the upload action uses
 its documented artifact settings. See the [runner image inventory](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)

@@ -29,8 +29,7 @@ test('Garage Inbox offers the five manual destinations without Inbox Zero pressu
   for (const destination of ['Issue', 'Task', 'Part', 'Research', 'Note']) {
     assert.match(screen, new RegExp(`label: '${destination}'`));
   }
-  assert.match(screen, /advisory only/);
-  assert.match(screen, /none yet — choose manually/);
+  assert.match(screen, /InboxSuggestion/);
   assert.match(screen, /There is no requirement to clear/);
   assert.doesNotMatch(screen, /Inbox Zero/);
 });

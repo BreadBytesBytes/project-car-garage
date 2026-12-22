@@ -10,9 +10,8 @@ import {
 } from '../apps/mobile/src/features/featureFlags.ts';
 
 test('experimental flags are typed, explicit, and disabled by default', () => {
-  assert.deepEqual(featureFlagKeys, ['ai', 'nativeShare', 'debugScoring']);
+  assert.deepEqual(featureFlagKeys, ['nativeShare', 'debugScoring']);
   assert.deepEqual(defaultFeatureFlags, {
-    ai: false,
     nativeShare: false,
     debugScoring: false,
   });
@@ -51,6 +50,7 @@ test('developer controls are authenticated and core Knowledge is available witho
   assert.ok(developerRoute > protectedStart && developerRoute < protectedEnd);
   assert.match(developer, /featureFlagKeys\.map/);
   assert.match(developer, /<Switch/);
+  assert.match(developer, /router.push\('\/ai-settings'\)/);
   assert.match(more, /router.push\('\/knowledge'\)/);
   assert.ok(!more.includes('Knowledge experiment enabled'));
 });
