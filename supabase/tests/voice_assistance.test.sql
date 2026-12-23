@@ -1,0 +1,81 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local role postgres;
+grant usage on schema extensions to postgres,anon,authenticated;
+set local search_path=public,extensions,pg_catalog;
+select no_plan();
+insert into auth.users(id,email) values
+ ('c7111111-1111-4111-8111-111111111111','voice-a@example.test'),('d7111111-1111-4111-8111-111111111111','voice-b@example.test');
+insert into public.inbox_items(id,garage_id,raw_text)
+ select 'c7222222-2222-4222-8222-222222222222',id,'Original voice capture' from public.garages where owner_id='c7111111-1111-4111-8111-111111111111';
+insert into public.attachments(id,owner_id,inbox_item_id,entity_type,entity_id,attachment_type,storage_path,mime_type,size_bytes)
+ values('c7333333-3333-4333-8333-333333333333','c7111111-1111-4111-8111-111111111111','c7222222-2222-4222-8222-222222222222','inbox_item','c7222222-2222-4222-8222-222222222222','audio','c7111111-1111-4111-8111-111111111111/voice.m4a','audio/mp4',16000);
+delete from public.ai_usage;
+update private.ai_policy set enabled=true,monthly_budget_usd=5;
+update private.ai_operation_policy set enabled=true,model='test-transcribe',audio_usd_per_minute=0.01 where operation='transcription';
+set local role authenticated;
+set local request.jwt.claim.sub='c7111111-1111-4111-8111-111111111111';
+select is(public.get_audio_transcript('c7333333-3333-4333-8333-333333333333')->>'status','not_requested','recording needs no automatic transcription');
+select is(jsonb_array_length(public.get_voice_notes()->'items'),1,'owner lists uploaded audio');
+select is(public.get_voice_notes()->>'hasMore','false','pagination does not invent more data');
+select is((select count(*) from public.notes where audio_attachment_id='c7333333-3333-4333-8333-333333333333'),0::bigint,'reading voice metadata creates no notes');
+select throws_ok($$select public.reserve_ai_operation(gen_random_uuid(),'c7111111-1111-4111-8111-111111111111','transcription',repeat('a',64),16000,10,'c7333333-3333-4333-8333-333333333333')$$,'42501',null,'client cannot forge a reservation');
+select throws_ok($$select public.begin_audio_transcription(gen_random_uuid())$$,'42501',null,'client cannot mark pending directly');
+select throws_ok($$select public.finish_audio_transcription(gen_random_uuid(),'forged')$$,'42501',null,'client cannot forge provider completion');
+select throws_ok($$select public.get_ai_audio_context('d7111111-1111-4111-8111-111111111111','c7333333-3333-4333-8333-333333333333')$$,'42501',null,'service context is not exposed');
+select public.save_ai_mode('off');
+set local role postgres;
+select is(public.reserve_ai_operation('c7444444-4444-4444-8444-444444444444','c7111111-1111-4111-8111-111111111111','transcription',repeat('a',64),16000,10,'c7333333-3333-4333-8333-333333333333')->>'status','off','Off prevents transcription at the server');
+update public.profiles set ai_mode='on_demand' where id='c7111111-1111-4111-8111-111111111111';
+select is(public.reserve_ai_operation(gen_random_uuid(),'c7111111-1111-4111-8111-111111111111','transcription',repeat('a',64),16000,601,'c7333333-3333-4333-8333-333333333333')->>'status','input_limit','oversized duration rejected');
+select is(public.reserve_ai_operation('c7444444-4444-4444-8444-444444444444','c7111111-1111-4111-8111-111111111111','transcription',repeat('a',64),16000,10,'c7333333-3333-4333-8333-333333333333')->>'status','reserved','explicit request reserves duration cost');
+select is(public.begin_audio_transcription('c7444444-4444-4444-8444-444444444444')->>'status','ready','canonical note is created only for explicit transcription');
+select is(public.finish_audio_transcription('c7444444-4444-4444-8444-444444444444',null)->>'status','unavailable','provider failure is retryable');
+select is((select count(*) from public.attachments where id='c7333333-3333-4333-8333-333333333333'),1::bigint,'failed transcription retains audio');
+select is((select status from public.ai_usage where id='c7444444-4444-4444-8444-444444444444'),'failed','unknown charges remain accounted');
+select is(public.reserve_ai_operation('c7444444-4444-4444-8444-444444444445','c7111111-1111-4111-8111-111111111111','transcription',repeat('a',64),16000,10,'c7333333-3333-4333-8333-333333333333')->>'status','reserved','owner can deliberately retry');
+select public.begin_audio_transcription('c7444444-4444-4444-8444-444444444445');
+select is(public.finish_audio_transcription('c7444444-4444-4444-8444-444444444445','Machine heard part 123',12,9,1)->>'status','completed','completed transcript persists with usage');
+select is((select provider_audio_seconds from public.ai_usage where id='c7444444-4444-4444-8444-444444444445'),1::numeric,'reported duration is recorded separately from the conservative reservation');
+set local role authenticated;
+select is(public.get_audio_transcript('c7333333-3333-4333-8333-333333333333')->>'transcript','Machine heard part 123','owner reads saved transcript');
+select is(public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',1,'Owner corrected part 321')->>'revision','2','transcript is editable with revision guard');
+select is(public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',1,'Owner corrected part 321')->>'revision','2','lost-response retry does not duplicate an edit');
+select throws_ok($$select public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',1,'Stale edit')$$,'40001',null,'stale edit cannot overwrite a newer transcript');
+select throws_ok($$select public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',2,' ')$$,'23514',null,'empty edits are rejected');
+set local request.jwt.claim.sub='d7111111-1111-4111-8111-111111111111';
+select is(jsonb_array_length(public.get_voice_notes()->'items'),0,'other owner cannot list foreign audio');
+select throws_ok($$select public.get_audio_transcript('c7333333-3333-4333-8333-333333333333')$$,'P0002',null,'foreign transcript read denied');
+select throws_ok($$select public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',2,'Foreign edit')$$,'P0002',null,'foreign transcript mutation denied');
+set local role postgres;
+-- A manual edit arriving during a provider call wins.
+update public.notes set transcript=null,transcription_status='not_requested' where audio_attachment_id='c7333333-3333-4333-8333-333333333333';
+select public.reserve_ai_operation('c7444444-4444-4444-8444-444444444446','c7111111-1111-4111-8111-111111111111','transcription',repeat('b',64),16000,10,'c7333333-3333-4333-8333-333333333333');
+select public.begin_audio_transcription('c7444444-4444-4444-8444-444444444446');
+set local role authenticated;
+set local request.jwt.claim.sub='c7111111-1111-4111-8111-111111111111';
+select public.save_audio_transcript('c7333333-3333-4333-8333-333333333333',2,'Manual text while provider pending');
+set local role postgres;
+select is(public.finish_audio_transcription('c7444444-4444-4444-8444-444444444446','Late machine text')->>'status','conflict','late provider output cannot replace manual text');
+select is((select transcript from public.notes where audio_attachment_id='c7333333-3333-4333-8333-333333333333'),'Manual text while provider pending','manual edit survives');
+select is((select storage_path from public.attachments where id='c7333333-3333-4333-8333-333333333333'),'c7111111-1111-4111-8111-111111111111/voice.m4a','original storage path remains unchanged');
+select throws_ok($$select public.finish_ai_request('c7444444-4444-4444-8444-444444444446',0,0,'{}')$$,'23514',null,'text settlement cannot clear an audio charge');
+update public.notes set transcript=null,transcription_status='not_requested' where audio_attachment_id='c7333333-3333-4333-8333-333333333333';
+select public.reserve_ai_operation('c7444444-4444-4444-8444-444444444447','c7111111-1111-4111-8111-111111111111','transcription',repeat('c',64),16000,10,'c7333333-3333-4333-8333-333333333333');
+select public.begin_audio_transcription('c7444444-4444-4444-8444-444444444447');
+delete from public.notes where audio_attachment_id='c7333333-3333-4333-8333-333333333333';
+select is(public.finish_audio_transcription('c7444444-4444-4444-8444-444444444447','Late result for a removed note')->>'status','target_removed','late provider result cannot resurrect a removed note');
+select is((select count(*) from public.notes where audio_attachment_id='c7333333-3333-4333-8333-333333333333'),0::bigint,'removed note remains removed');
+insert into public.attachments(id,owner_id,inbox_item_id,entity_type,entity_id,attachment_type,storage_path,mime_type,size_bytes,created_at)
+select gen_random_uuid(),'c7111111-1111-4111-8111-111111111111','c7222222-2222-4222-8222-222222222222','inbox_item','c7222222-2222-4222-8222-222222222222','audio',
+ 'c7111111-1111-4111-8111-111111111111/fixture-'||i||'.wav','audio/wav',16000,now()-i*interval '1 minute' from generate_series(1,24) i;
+set local role authenticated;
+select is(jsonb_array_length(public.get_voice_notes()->'items'),20,'voice library limits a page to twenty records');
+select is(public.get_voice_notes()->>'hasMore','true','extra records produce an explicit next page');
+select is(jsonb_array_length(public.get_voice_notes((public.get_voice_notes()->'items'->19->>'created_at')::timestamptz,
+ (public.get_voice_notes()->'items'->19->>'id')::uuid)->'items'),5,'cursor fetches only the remaining older records');
+set local role anon;
+select throws_ok($$select public.get_voice_notes()$$,'42501',null,'anonymous voice listing denied');
+select throws_ok($$select public.get_audio_transcript('c7333333-3333-4333-8333-333333333333')$$,'42501',null,'anonymous transcript read denied');
+select * from finish(true);
+rollback;

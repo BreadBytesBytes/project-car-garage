@@ -39,6 +39,10 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen
+            name="voice-notes"
+            options={{ headerShown: true, title: 'Voice notes' }}
+          />
+          <Stack.Screen
             name="validation"
             options={{ headerShown: true, title: 'Test the app' }}
           />

@@ -211,7 +211,9 @@ export default function WorkRecordScreen() {
               {detail.notes.map((note) => (
                 <Text key={note.id}>
                   {note.body}
-                  {note.transcript ? `\n${note.transcript}` : ''}
+                  {!note.audioAttachmentId && note.transcript
+                    ? `\n${note.transcript}`
+                    : ''}
                 </Text>
               ))}
               {detail.attachments.map((attachment) => (

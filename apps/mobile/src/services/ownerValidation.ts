@@ -91,6 +91,33 @@ export const ownerChecks = [
     steps:
       'Save On-demand in AI settings. Capture an ambiguous note and request AI explicitly. With no provider or budget available, verify a clear fallback and preserved note. With a configured provider, confirm the suggestion is labeled AI-assisted and changes nothing until you choose a destination.',
   },
+  {
+    id: 'transcription',
+    group: 'Knowledge and AI',
+    title: 'Voice transcription and edits',
+    route: '/voice-notes',
+    deviceOnly: true,
+    steps:
+      'On iPhone, record/save a voice note, then open Voice notes. Playback works with AI off. Request transcription explicitly when configured; verify terminology against the retained audio, edit a misheard word and save once. On failure, retry without losing the original.',
+  },
+  {
+    id: 'source-assistance',
+    group: 'Knowledge and AI',
+    title: 'Saved source excerpts',
+    route: '/references',
+    deviceOnly: false,
+    steps:
+      'Open a Reference containing a URL and saved source text. Request optional source assistance. Excerpts must link to the original and leave evidence unchanged. Without saved text, AI off or no budget, original research remains usable.',
+  },
+  {
+    id: 'related-assistance',
+    group: 'Knowledge and AI',
+    title: 'Other Task connections',
+    route: '/(tabs)/work',
+    deviceOnly: false,
+    steps:
+      'Open a Work Plan and its ordinary suggestions first. Optionally request other connections. Read the quoted saved context; nothing is added until you select Add existing Task. Later/Not relevant saves feedback. Existing readiness and completion remain deterministic.',
+  },
 ] as const;
 export type OwnerCheckId = (typeof ownerChecks)[number]['id'];
 export type OwnerCheckStatus = 'pending' | 'passed' | 'needs_work';

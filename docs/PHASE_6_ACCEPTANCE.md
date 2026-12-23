@@ -1,6 +1,6 @@
 # Phase 6: optional AI and consolidated app validation
 
-The first slice implements P6-01, P6-02 and P6-07 together. Transcription (P6-03), source summaries (P6-04), optional admin draft extraction (P6-05), additional related-work reasoning (P6-06), and full P6-08 acceptance remain pending. Nothing in this delivery claims those later capabilities or physical iPhone acceptance.
+The first slice implemented P6-01, P6-02 and P6-07 together. The subsequent slice adds transcription, source excerpts, optional administrative draft extraction and Task connections (P6-03..06); see [the combined voice/source guide](PHASE_6_VOICE_SOURCES.md) for its verification. Full P6-08 live-provider/physical acceptance remains pending.
 
 ## Test whenever ready
 
@@ -18,13 +18,13 @@ For a short gateway walkthrough:
 
 ## Server configuration and privacy
 
-The `ai-gateway` Supabase Edge Function validates each Bearer token with Supabase Auth before parsing its bounded input. The service derives the owner from that validated token. It only permits `inbox_classification`; clients cannot choose another operation, model, rate or owner. No provider key or service-role key belongs in client code or `.env` public variables.
+The `ai-gateway` Supabase Edge Function validates each Bearer token with Supabase Auth before parsing its bounded input. The service derives the owner from that validated token. The first slice permits `inbox_classification`; the voice/source slice adds the four explicit operations documented in its guide. Clients cannot choose an unregistered operation, model, rate or owner. No provider key or service-role key belongs in client code or `.env` public variables.
 
 The SQL project policy is disabled/unconfigured by default. An administrator must set **all** of: a verified supported Responses API model, its current input/output USD-per-million-token rates, and `enabled=true` in `private.ai_policy`. The default project monthly estimate budget is $5 USD, shared across all owners and reset by UTC month. The input cap is 8,000 UTF-8 bytes and output cap is 400 tokens. Pricing/model changes are server-only. Do not enable a model using guessed prices or the example model mentioned in the product spec. No expensive fallback is configured.
 
 Set `OPENAI_API_KEY` through the development project's Supabase Secrets UI or a local ignored secrets file with the Supabase CLI. Never paste secrets in chat, commit them, or use production for this test. The function uses Supabase-provided server environment values for Auth/database access; no extra paid dependency is needed. Adding credentials alone does not enable calls until the server policy is configured. Conversely, a configured policy does not prove a key or provider is available; requests report availability gracefully.
 
-Only the explicitly requested capture text is sent to the provider. No vehicle history, VIN, account email, audio, other captures or knowledge claims are included. Requests set `store: false`; provider-specific processing/retention terms still apply. Usage records store operation/model/counts/estimated cost, not capture text or full provider errors. The private result cache is owner-scoped, model/input/version-specific and expires after 30 days; there is no cross-owner cache access. No AI output contributes evidence or alters a maintenance interval, readiness, diagnosis or other domain state.
+For Inbox classification, only the explicitly requested capture text is sent to the provider. No structured vehicle history, VIN, account email, audio, other captures or knowledge claims are included. Text-generation requests set `store: false`; provider-specific processing/retention terms still apply. The other operations' explicit inputs and retention are documented in the voice/source guide. Usage records store operation/model/counts/estimated cost, not capture text or full provider errors. The private result cache is owner-scoped, model/input/version-specific and expires after 30 days; there is no cross-owner cache access. No AI output contributes evidence or alters a maintenance interval, readiness, diagnosis or other domain state.
 
 The adapter follows the official [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create) and [structured output guide](https://developers.openai.com/api/docs/guides/structured-outputs). It makes one request to the configured model, requires completed structured output with measured usage and handles refusals/incomplete responses as unavailable. Unsupported or unavailable models are not silently substituted.
 
@@ -51,4 +51,4 @@ Verified on 2026-12-22:
 - Focused review covered owner derivation, service-only reservation/cache writes, RLS, conservative charge handling, concurrent reservations, cache-before-availability, Off behavior and absence of garage-state mutation. The review corrections also made More scrollable and kept Save AI mode visually primary. The client workspace adds no third-party dependency and the lockfile change only registers that workspace.
 - Development SQL lint adds no new warnings. Its three existing warnings remain the unused variables in `create_issue`/`resolve_task_blocker` and the immutability annotation on `private.event_item_schedule`.
 
-Live provider credentials/model pricing, authenticated live provider behavior and physical owner results remain pending. Full P6-08/AC-010 acceptance remains pending until the later Phase 6 slices are implemented.
+Live provider credentials/model pricing, authenticated live provider behavior and physical owner results remain pending. The voice/source guide tracks the subsequent implementation and automated checks; full P6-08/AC-010 physical/live acceptance remains pending.

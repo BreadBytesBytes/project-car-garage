@@ -14,7 +14,15 @@ Derived from `FUNCTIONAL_SPEC_V1.md`. This file defines the recommended build or
 - When a task materially changes an ADR or spec behavior, stop and record the proposed change before implementing it.
 - Follow the owner-testing cadence below: implement and verify a complete approved batch before requesting hands-on acceptance; individual tasks do not require owner acknowledgement.
 
-## Active delivery batch - Phase 6 gateway and app validation
+## Active delivery batch - Phase 6 voice and source assistance
+
+**Owner direction (2026-12-23):** continue Phase 6 development without per-task approval/testing handoffs. Implement P6-03..06 as one connected batch, extend the in-app owner checklist, validate the zero-AI product and push the completed changes. Development authorization continues to exclude database resets and production modifications.
+
+This slice adds explicit transcription of uploaded voice notes with retained audio, editable/retry-safe transcripts, owner-scoped voice browsing, source summaries as exact selected excerpts from retrieved text, optional administrative unverified Knowledge drafts, and optional less-obvious connections between existing Tasks after deterministic suggestions. Each operation has a disabled-by-default server policy and shares the existing monthly project budget. No provider credentials or paid calls are required to develop or validate the core flows. Source text must already be saved; no URL fetching, crawling or automatic transcription is introduced.
+
+Implementation and automated validation are complete on `phase6/voice-and-sources`, based on the pushed gateway checkpoint `6935d20` ([draft PR #11](https://github.com/BreadBytesBytes/project-car-garage/pull/11)). The batch passes 263 app tests, 1,074 SQL assertions locally and in development, all three concurrency checks, web/iOS exports and the expanded mobile-width browser workflow. Both additive migrations and the updated gateway are deployed to development. Both earlier checkpoint PRs passed hosted CI. Live provider configuration and physical iPhone acceptance remain pending independently. See [the combined voice/source guide](PHASE_6_VOICE_SOURCES.md).
+
+## Previous delivery batch - Phase 6 gateway and app validation
 
 **Owner direction (2026-12-22):** proceed to Phase 6, consolidate testing/validation for when the owner can test in the app, and push the existing changes to GitHub. Phase 4/5 physical acceptance remains pending independently and does not block this batch. No database resets or production changes are authorized.
 
@@ -724,35 +732,39 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P6-03 — On-demand transcription
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; live provider/iPhone acceptance pending
 - **Depends on:** P6-01, P2-04
 - **FR/AC:** FR-SET-006..008; AC-010
 - **Work:** TranscriptionProvider abstraction; explicit Transcribe action; editable transcript; original audio retained; retry/failure behavior.
 - **Tests:** **AC-010** end-to-end; audio remains playable if transcription fails.
+- **Delivery:** More > Voice notes and shared saved-attachment playback expose explicit transcription and revision-guarded editing. Audio remains authoritative. Server-fetched M4A/AAC, WebM/Opus and PCM WAV are inspected within byte/duration limits; text/audio requests share serialized budget reservations. Failed requests retain uncertain charges; manual edits win over late machine results. No automatic transcription or dedicated transcript search is added.
 
 ### P6-04 — On-demand source summarization
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; live provider acceptance pending
 - **Depends on:** P6-01, P5-04
 - **FR/AC:** Section 10.3; FR-KNOW-005
 - **Work:** retrieved sources only; cache stable summary; label AI-assisted; sources remain primary/evidence independent.
 - **Tests:** no source = no unsupported technical summary; summary never changes evidence label by itself.
+- **Delivery:** opt-in source-excerpt summaries on References and non-safety-critical published Knowledge. Only exact text and IDs from retrieved, bounded source context are accepted; links and existing evidence remain primary. Bare URLs and missing source text return a fallback. Safety-critical subjects retain the original authoritative instructions. No linked page is fetched automatically.
 
 ### P6-05 — Optional candidate Knowledge Claim extraction
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; curator/provider configuration pending
 - **Depends on:** P6-01, P5-01
 - **FR/AC:** Section 10.3; Knowledge lifecycle
 - **Work:** structured draft candidate only; admin review required; no auto-publish.
 - **Tests:** extracted claim status is Draft and has source linkage.
+- **Delivery:** an explicit authenticated curator operation and development-only helper select one exact excerpt from administrator-supplied source text. The existing Knowledge lifecycle receives an unverified safety-conservative Draft with a context citation; no applicability, review or supporting evidence is invented. Only trusted app metadata grants curator access. Reviewed/removed cached candidates are not silently recreated. There is no autonomous ingestion pipeline or normal-owner curation UI.
 
 ### P6-06 — Optional less-obvious related-work reasoning
 
-- **Status:** TODO
+- **Status:** IMPLEMENTED and automated validation passed; live provider acceptance pending
 - **Depends on:** P6-01, P2-10
 - **FR/AC:** Section 10.3
 - **Work:** only after deterministic candidates; bounded context; advisory; label reason source; no silent state mutation.
 - **Tests:** AI disabled path identical to deterministic product; accepted suggestion still requires user action.
+- **Delivery:** an optional collapsed Work Plan section compares at most three planned Tasks and five remaining existing candidates. The existing deterministic rules run first and their confirmed suggestions are excluded. Up to three AI-assisted connections require exact saved quotes and valid IDs. Add existing Task/Later/Not relevant remain explicit, use the existing service/transaction paths and store ordinary feedback. AI changes no readiness, due date, maintenance, blocker or Task lifecycle by itself.
 
 ### P6-07 — AI settings/usage/debug UI
 
@@ -765,7 +777,7 @@ Use one of: `TODO`, `IN PROGRESS`, `BLOCKED`, `DONE`, `DESCOPED`.
 
 ### P6-08 — Phase 6 acceptance/review
 
-- **Status:** TODO
+- **Status:** Automated acceptance and development validation passed; physical and live-provider acceptance pending
 - **Depends on:** P6-01..07
 - **Work:** execute AC-010, AC-011; verify zero-AI regression suite still passes.
 

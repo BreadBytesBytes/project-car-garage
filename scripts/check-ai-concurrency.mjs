@@ -70,17 +70,21 @@ const owner = randomUUID(),
   second = randomUUID();
 const original = query('select row_to_json(p) from private.ai_policy p;');
 const escaped = original.replaceAll("'", "''");
+const originalAudio = query(
+  "select row_to_json(p) from private.ai_operation_policy p where operation='transcription';",
+).replaceAll("'", "''");
 let a, b;
 try {
   query(`begin;insert into auth.users(id,email) values('${owner}','${owner}@example.invalid');
  update private.ai_policy set enabled=true,model='concurrency-test-model',input_usd_per_million=1,output_usd_per_million=2,
- max_output_tokens=400,max_input_bytes=8000,monthly_budget_usd=(select coalesce(sum(case when status='completed' then estimated_usd else reserved_usd end),0)+0.004916 from public.ai_usage where created_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC');commit;`);
+ max_output_tokens=400,max_input_bytes=8000,monthly_budget_usd=(select coalesce(sum(case when status='completed' then estimated_usd else reserved_usd end),0)+0.004916 from public.ai_usage where created_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC');
+ update private.ai_operation_policy set enabled=true,model='concurrency-audio',audio_usd_per_minute=0.009832 where operation='transcription';commit;`);
   a = session(
     `begin;select public.reserve_ai_request('${first}','${owner}','inbox_classification',repeat('e',64),20)->>'status';select 'first-held';`,
   );
   await a.until('first-held');
   b = session(
-    `begin;set application_name='ai-budget-${owner}';set statement_timeout='10s';select public.reserve_ai_request('${second}','${owner}','inbox_classification',repeat('f',64),20)->>'status';rollback;`,
+    `begin;set application_name='ai-budget-${owner}';set statement_timeout='10s';select public.reserve_ai_operation('${second}','${owner}','transcription',repeat('f',64),16000,30,'${second}')->>'status';rollback;`,
   );
   let blocked = false;
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -114,7 +118,7 @@ try {
     '1',
   );
   console.log(
-    'PASS: concurrent AI requests serialize; only one fits the shared project cap.',
+    'PASS: concurrent text/audio requests serialize; only one fits the shared project cap.',
   );
 } finally {
   for (const current of [a, b])
@@ -125,5 +129,8 @@ try {
  update private.ai_policy p set enabled=o.enabled,monthly_budget_usd=o.monthly_budget_usd,model=o.model,
  input_usd_per_million=o.input_usd_per_million,output_usd_per_million=o.output_usd_per_million,
  max_input_bytes=o.max_input_bytes,max_output_tokens=o.max_output_tokens
- from jsonb_populate_record(null::private.ai_policy,'${escaped}'::jsonb) o where p.singleton;commit;`);
+ from jsonb_populate_record(null::private.ai_policy,'${escaped}'::jsonb) o where p.singleton;
+ update private.ai_operation_policy p set enabled=o.enabled,model=o.model,input_usd_per_million=o.input_usd_per_million,
+ output_usd_per_million=o.output_usd_per_million,audio_usd_per_minute=o.audio_usd_per_minute,max_output_tokens=o.max_output_tokens
+ from jsonb_populate_record(null::private.ai_operation_policy,'${originalAudio}'::jsonb) o where p.operation='transcription';commit;`);
 }

@@ -5,6 +5,7 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { removeOwnedProfile } from './support.mjs';
 import { ids, installFixture, testApiUrl } from './fixture.mjs';
+import { inspectAudio } from '../../packages/ai/src/audio.ts';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 export async function runBrowserChecks({ browser, url, artifacts }) {
@@ -135,6 +136,35 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
       const message = JSON.parse(data);
       if (message.method === 'Fetch.requestPaused') {
         const { requestId, request } = message.params;
+        if (
+          request.url ===
+          testApiUrl +
+            '/storage/v1/object/sign/garage-media/voice-fixture.wav?token=synthetic'
+        ) {
+          const audio = Buffer.alloc(16044);
+          audio.write('RIFF');
+          audio.writeUInt32LE(16036, 4);
+          audio.write('WAVEfmt ', 8);
+          audio.writeUInt32LE(16, 16);
+          audio.writeUInt16LE(1, 20);
+          audio.writeUInt16LE(1, 22);
+          audio.writeUInt32LE(8000, 24);
+          audio.writeUInt32LE(16000, 28);
+          audio.writeUInt16LE(2, 32);
+          audio.writeUInt16LE(16, 34);
+          audio.write('data', 36);
+          audio.writeUInt32LE(16000, 40);
+          void call('Fetch.fulfillRequest', {
+            requestId,
+            responseCode: 200,
+            responseHeaders: [
+              { name: 'Content-Type', value: 'audio/wav' },
+              { name: 'Access-Control-Allow-Origin', value: '*' },
+            ],
+            body: audio.toString('base64'),
+          });
+          return;
+        }
         const allowed = new URL(request.url).origin === new URL(url).origin;
         if (!allowed) externalRequests.push(request.url);
         void call(
@@ -230,6 +260,26 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
       "document.body.innerText.includes('Edited private research') && document.body.innerText.includes('Open original URL')",
     );
     await screenshot('reference-success');
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('/functions/'))",
+      ),
+      false,
+    );
+    await click('Optional source assistance');
+    await click('Summarize saved source text');
+    await until("document.body.innerText.includes('AI-selected excerpts')");
+    assert.equal(
+      await evaluate("document.body.innerText.includes('Unverified')"),
+      true,
+    );
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('publish')||c.path.includes('create_task'))",
+      ),
+      false,
+    );
+    await screenshot('source-assistance-success');
     // Task and Inbox entry points retain their context without an acknowledgement dialog.
     await evaluate(
       `history.pushState({},'',${JSON.stringify('/tasks/' + ids.task)});window.dispatchEvent(new PopStateEvent('popstate'));`,
@@ -485,17 +535,105 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
       false,
     );
     await screenshot('ai-inbox-success');
+    await call('Page.navigate', { url: url + '/ai-settings' });
+    await until("document.body.innerText.includes('Monthly project cap')");
+    await evaluate('window.__acceptance.failAIModeSave=false');
+    await click('On-demand');
+    await click('Save AI mode');
+    await until("document.body.innerText.includes('AI mode saved')");
+    await click('Operation availability');
+    await until(
+      "document.body.innerText.includes('Voice transcription: not configured')",
+    );
+    await call('Page.navigate', { url: url + '/voice-notes' });
+    await until("document.body.innerText.includes('Voice note:')");
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('/functions/'))",
+      ),
+      false,
+    );
+    await click(
+      await evaluate(
+        "[...document.querySelectorAll('[role=button]')].find(e=>e.innerText.startsWith('Voice note:')).innerText",
+      ),
+    );
+    await until(
+      "document.body.innerText.includes('Play voice note')&&document.body.innerText.includes('Transcribe voice note')",
+    );
+    assert.equal(
+      await evaluate(
+        "window.__acceptance.calls.some(c=>c.path.includes('/functions/'))",
+      ),
+      false,
+    );
+    await click('Transcribe voice note');
+    await until(
+      "document.body.innerText.includes('optional operation could not finish')",
+    );
+    assert.equal(
+      await evaluate("document.body.innerText.includes('Play voice note')"),
+      true,
+    );
+    await evaluate('window.__acceptance.failTranscriptRequest=false');
+    await click('Transcribe voice note');
+    await until("document.body.innerText.includes('Machine heard part 123')");
+    await click('Edit transcript');
+    await enter('Voice transcript', 'Owner corrected part 321');
+    await click('Save transcript');
+    await until(
+      "document.body.innerText.includes('Transcript could not be saved')",
+    );
+    assert.equal(
+      await evaluate(
+        'document.querySelector(\'textarea[aria-label="Voice transcript"]\').value',
+      ),
+      'Owner corrected part 321',
+    );
+    await evaluate('window.__acceptance.failTranscriptSave=false');
+    await click('Save transcript');
+    await until(
+      "document.body.innerText.includes('Edited transcript')&&document.body.innerText.includes('Owner corrected part 321')",
+    );
+    const voiceSaves = await evaluate(
+      "window.__acceptance.calls.filter(c=>c.path.endsWith('/save_audio_transcript')).map(c=>c.body)",
+    );
+    assert.equal(voiceSaves.length, 2);
+    assert.deepEqual(voiceSaves[0], voiceSaves[1]);
+    assert.equal(await evaluate('window.__acceptance.voiceWrites'), 1);
+    await screenshot('voice-transcript-success');
+    const recorded = await call('Runtime.evaluate', {
+      awaitPromise: true,
+      returnByValue: true,
+      userGesture: true,
+      expression: `(async()=>{
+      const audio=new AudioContext();await audio.resume();const dest=audio.createMediaStreamDestination();const source=audio.createOscillator();source.connect(dest);source.start();
+      const recorder=new MediaRecorder(dest.stream,{mimeType:'audio/webm;codecs=opus'}),chunks=[];
+      const done=new Promise(resolve=>{recorder.ondataavailable=e=>chunks.push(e.data);recorder.onstop=resolve;});
+      recorder.start();await new Promise(resolve=>setTimeout(resolve,350));recorder.stop();await done;source.stop();dest.stream.getTracks().forEach(t=>t.stop());await audio.close();
+      return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+    })()`,
+    });
+    if (recorded.exceptionDetails)
+      throw Error(
+        'Browser recorder interoperability check failed: ' +
+          recorded.exceptionDetails.text,
+      );
+    const encoded = Buffer.from(recorded.result.value);
+    const inspection = inspectAudio(encoded);
+    assert.equal(inspection.mime, 'audio/webm');
+    await writeFile(join(artifacts, 'browser-voice.webm'), encoded);
     await call('Page.navigate', { url: url + '/validation' });
     await until(
-      "document.body.innerText.includes('0 of 10 owner checks passed')",
+      "document.body.innerText.includes('0 of 13 owner checks passed')",
     );
     await click('AI off leaves core usable: mark Passed');
     await until(
-      "document.body.innerText.includes('1 of 10 owner checks passed')",
+      "document.body.innerText.includes('1 of 13 owner checks passed')",
     );
     await click('AI off leaves core usable: mark Needs work');
     await until(
-      "document.body.innerText.includes('0 of 10 owner checks passed')&&document.body.innerText.includes('Owner result: Needs work')",
+      "document.body.innerText.includes('0 of 13 owner checks passed')&&document.body.innerText.includes('Owner result: Needs work')",
     );
     await call('Page.navigate', { url: url + '/validation' });
     await until("document.body.innerText.includes('Owner result: Needs work')");
@@ -538,6 +676,7 @@ export async function runBrowserChecks({ browser, url, artifacts }) {
         'explicit manual source-template selection, same-ID lost-response retry, one routine and unknown history',
         'AI settings failed-save retry, server Off fallback, zero-AI rule classification and unchanged Inbox capture',
         'owner validation local persistence, corrected results and physical-device checks remain pending',
+        'explicit source excerpts, failed transcription with retained audio, editable transcript lost-response retry, browser-encoded Opus interoperability',
       ],
     };
   } catch (error) {

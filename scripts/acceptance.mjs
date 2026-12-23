@@ -58,6 +58,8 @@ await Promise.all(
     'ai-settings-success.png',
     'ai-inbox-success.png',
     'owner-validation-success.png',
+    'source-assistance-success.png',
+    'voice-transcript-success.png',
     'knowledge-source-success.png',
     'maintenance-template-success.png',
     'browser-failure.png',

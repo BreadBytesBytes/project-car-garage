@@ -12,6 +12,21 @@ export class OpenAIProvider implements AIProvider {
     this.fetcher = fetcher;
   }
   async classify(input: Parameters<AIProvider['classify']>[0]) {
+    return this.generate({
+      ...input,
+      instructions: classificationInstructions,
+      schema: classificationSchema,
+      name: 'inbox_classification',
+    });
+  }
+  async generate(input: {
+    text: string;
+    model: string;
+    maxOutputTokens: number;
+    instructions: string;
+    schema: unknown;
+    name: string;
+  }) {
     // One configured model, one request. No automatic retries or model fallback.
     const response = await this.fetcher('https://api.openai.com/v1/responses', {
       method: 'POST',
@@ -23,15 +38,15 @@ export class OpenAIProvider implements AIProvider {
       body: JSON.stringify({
         model: input.model,
         store: false,
-        instructions: classificationInstructions,
+        instructions: input.instructions,
         input: input.text,
         max_output_tokens: input.maxOutputTokens,
         text: {
           format: {
             type: 'json_schema',
-            name: 'inbox_classification',
+            name: input.name,
             strict: true,
-            schema: classificationSchema,
+            schema: input.schema,
           },
         },
       }),

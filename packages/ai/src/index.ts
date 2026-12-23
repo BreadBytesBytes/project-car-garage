@@ -1,3 +1,4 @@
+export type { AssistanceContext, AssistanceOutput } from './assistance.ts';
 export const destinations = [
   'issue',
   'task',

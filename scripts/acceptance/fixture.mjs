@@ -10,6 +10,7 @@ export const ids = {
   chassis: 'c2222222-2222-4222-8222-222222222222',
   plan: 'f1111111-1111-4111-8111-111111111111',
   plannedTask: 'd2222222-2222-4222-8222-222222222222',
+  audio: 'a7777777-7777-4777-8777-777777777777',
 };
 
 // Serialized into an isolated browser profile. It has no real account or backend.
@@ -179,6 +180,26 @@ export function installFixture(apiUrl, ids) {
   let accepted = false,
     feedback = null;
   let manualRoutine = null;
+  let transcript = {
+    transcript: null,
+    status: 'not_requested',
+    revision: 0,
+    editedAt: null,
+    model: null,
+  };
+  const voiceAttachment = {
+    id: ids.audio,
+    owner_id: ids.owner,
+    inbox_item_id: ids.capture,
+    vehicle_id: ids.vehicle,
+    entity_type: 'inbox_item',
+    entity_id: ids.capture,
+    attachment_type: 'audio',
+    storage_path: ids.owner + '/voice.wav',
+    mime_type: 'audio/wav',
+    size_bytes: 16044,
+    created_at: '2026-12-23T12:00:00Z',
+  };
   const aiSettings = {
     mode: localStorage.getItem('acceptance-ai-mode') ?? 'on_demand',
     configured: false,
@@ -198,6 +219,9 @@ export function installFixture(apiUrl, ids) {
   window.__acceptance = {
     capture,
     failAIModeSave: true,
+    failTranscriptRequest: true,
+    failTranscriptSave: true,
+    voiceWrites: 0,
     calls: [],
     failSave: true,
     opened: [],
@@ -230,6 +254,27 @@ export function installFixture(apiUrl, ids) {
     }
     const path = parsed.pathname,
       body = init?.body ? JSON.parse(init.body) : {};
+    if (
+      path === '/storage/v1/object/sign/garage-media/voice-fixture.wav' &&
+      parsed.searchParams.get('token') === 'synthetic'
+    ) {
+      const audio = new Uint8Array(16044),
+        v = new DataView(audio.buffer),
+        put = (p, t) => audio.set(new TextEncoder().encode(t), p);
+      put(0, 'RIFF');
+      v.setUint32(4, 16036, true);
+      put(8, 'WAVEfmt ');
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true);
+      v.setUint32(28, 16000, true);
+      v.setUint16(32, 2, true);
+      v.setUint16(34, 16, true);
+      put(36, 'data');
+      v.setUint32(40, 16000, true);
+      return new Response(audio, { headers: { 'Content-Type': 'audio/wav' } });
+    }
     window.__acceptance.calls.push({ path, body });
     let data;
     const response = (value, status = 200) =>
@@ -238,6 +283,34 @@ export function installFixture(apiUrl, ids) {
         headers: { 'Content-Type': 'application/json' },
       });
     if (path.endsWith('/user')) data = user;
+    else if (path.endsWith('/get_voice_notes'))
+      data = { items: [voiceAttachment], hasMore: false };
+    else if (path.endsWith('/get_audio_transcript')) data = transcript;
+    else if (path.endsWith('/save_audio_transcript')) {
+      if (transcript.transcript !== body.transcript_text) {
+        transcript = {
+          ...transcript,
+          transcript: body.transcript_text,
+          status: 'completed',
+          revision: transcript.revision + 1,
+          editedAt: '2026-12-23T12:30:00Z',
+        };
+        window.__acceptance.voiceWrites++;
+      }
+      if (window.__acceptance.failTranscriptSave)
+        return response({ message: 'Synthetic lost reply' }, 503);
+      data = transcript;
+    } else if (path.includes('/storage/v1/object/sign/'))
+      data = {
+        signedURL:
+          '/object/sign/garage-media/voice-fixture.wav?token=synthetic',
+      };
+    else if (path.endsWith('/get_ai_operation_settings'))
+      data = {
+        transcription: { configured: false, model: null },
+        source_summary: { configured: false, model: null },
+        related_reasoning: { configured: false, model: null },
+      };
     else if (path.endsWith('/get_ai_settings')) data = aiSettings;
     else if (path.endsWith('/save_ai_mode')) {
       if (window.__acceptance.failAIModeSave)
@@ -245,9 +318,47 @@ export function installFixture(apiUrl, ids) {
       aiSettings.mode = body.requested_mode;
       localStorage.setItem('acceptance-ai-mode', aiSettings.mode);
       data = aiSettings;
-    } else if (path.endsWith('/functions/v1/ai-gateway'))
-      data = { status: aiSettings.mode === 'off' ? 'off' : 'unconfigured' };
-    else if (path.endsWith('/vehicles')) {
+    } else if (path.endsWith('/functions/v1/ai-gateway')) {
+      if (body.operation === 'transcription') {
+        if (window.__acceptance.failTranscriptRequest)
+          data = { status: 'unavailable' };
+        else {
+          transcript = {
+            transcript: 'Machine heard part 123',
+            status: 'completed',
+            revision: 1,
+            editedAt: null,
+            model: 'fixture-transcribe',
+          };
+          data = { status: 'completed' };
+        }
+      } else if (body.operation === 'source_summary') {
+        const reference = references.get(body.targetId);
+        data = reference
+          ? {
+              status: 'completed',
+              output: {
+                excerpts: [{ sourceId: reference.id, quote: reference.notes }],
+              },
+              context: {
+                kind: 'reference',
+                evidence: 'unverified',
+                sources: [
+                  {
+                    id: reference.id,
+                    title: reference.title,
+                    url: reference.url,
+                    text: reference.notes,
+                  },
+                ],
+              },
+            }
+          : { status: 'sources_missing' };
+      } else if (body.operation === 'related_reasoning')
+        data = { status: 'no_candidates' };
+      else
+        data = { status: aiSettings.mode === 'off' ? 'off' : 'unconfigured' };
+    } else if (path.endsWith('/vehicles')) {
       const one = parsed.searchParams.get('id');
       data = one
         ? one.includes(stock.id)

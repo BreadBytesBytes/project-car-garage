@@ -49,6 +49,7 @@ test('saved voice playback errors expose a retry that reloads the signed source'
     },
     '../lib/supabase': { supabase: null },
     '../services/voicePlayback': { async toggleVoicePlayback() {} },
+    './VoiceTranscript': { default: 'VoiceTranscript' },
   };
   runInNewContext(outputText, {
     module,
@@ -58,7 +59,7 @@ test('saved voice playback errors expose a retry that reloads the signed source'
   const view = module.exports.SavedAttachmentPreview({
     attachment: { type: 'audio', storagePath: 'owner/voice.m4a' },
   });
-  const content = view.props.children.props.children;
+  const content = view.props.children[0].props.children;
   assert.match(content[0].props.children, /Unable to play/);
   assert.equal(content[1].props.children.props.children, 'Retry attachment');
   content[1].props.onPress();

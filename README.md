@@ -89,8 +89,11 @@ access tokens, or service-role keys.
 Open **More > Test the app** for the consolidated owner checklist when ready to
 test. **More > Optional AI** controls the server-saved Off/On-demand mode. The
 Phase 6 gateway starts unconfigured and core workflows remain usable without a
-provider. See [Phase 6 validation](docs/PHASE_6_ACCEPTANCE.md) for the current slice,
-safe server configuration and pending transcription/source-assistance work.
+provider. See [Phase 6 validation](docs/PHASE_6_ACCEPTANCE.md) for the gateway
+checkpoint and safe server configuration.
+The [voice/source batch](docs/PHASE_6_VOICE_SOURCES.md) adds **More > Voice notes**,
+explicit transcription/editing and optional stored-source/Task helpers. Live AI
+configuration and iPhone acceptance remain separate from automated validation.
 
 ## Local Supabase
 

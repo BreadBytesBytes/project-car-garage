@@ -41,6 +41,15 @@ owner-checklist persistence/correction. AI calls are synthetic; no paid provider
 is contacted. In the app, **More > Test the app** holds the consolidated manual
 checklist. Browser tests leave physical iPhone acceptance pending.
 
+The voice/source extension adds explicit stored-source excerpts, transcript failure
+and retry, retained original audio, revision-safe editing and an unchanged-payload
+lost-response save retry. It also creates a short synthetic WebM/Opus recording
+inside the browser and inspects it with the server media parser. This uses no
+microphone, garage audio or paid provider. The database suite separately verifies
+curator-only unverified drafts, source/evidence guards, ownership, pagination and
+late transcription results losing to manual edits or removed notes. Budget concurrency now competes
+an Inbox text request against an audio request using the shared project cap.
+
 The browser uses synthetic responses, not real garage accounts or automotive
 claims. External browser network requests are blocked. Opening a saved URL is
 checked as an attempted action without navigating to an external website. Actual
@@ -56,6 +65,8 @@ browser-to-Supabase integration test.
 - `.expo/acceptance/reference-success.png`, `knowledge-success.png` — browser evidence.
 - `.expo/acceptance/knowledge-work-success.png`, `knowledge-source-success.png`,
   `maintenance-template-success.png` - source-backed work and template flow.
+- `.expo/acceptance/voice-transcript-success.png`, `source-assistance-success.png` -
+  editable transcript and explicit saved-source excerpt flows.
 - `.expo/acceptance/browser-failure.png` and `browser-failure.json` — saved when a
   browser check fails.
 
@@ -83,9 +94,14 @@ changes are committed/pushed; a hosted CI run is not claimed by a local run.
 
 The Phase 3-5 checkpoint is pushed in [draft PR #10](https://github.com/BreadBytesBytes/project-car-garage/pull/10),
 and its [hosted CI run](https://github.com/BreadBytesBytes/project-car-garage/actions/runs/51189063057) passed.
-The Phase 6 local run passes 239 app tests, 1,007 SQL assertions, three concurrency
-checks, web/iOS exports and the expanded browser flow. Phase 6 hosted results are
-reported separately from that local evidence.
+The Phase 6 gateway checkpoint passed 239 app tests, 1,007 SQL assertions, three
+concurrency checks, web/iOS exports and the browser flow. Its
+[hosted CI run](https://github.com/BreadBytesBytes/project-car-garage/actions/runs/51192949204) passed.
+The voice/source extension passes 263 app tests and 1,074 SQL assertions across 38
+files. The complete local acceptance run also passed all three concurrency checks,
+web/iOS exports and the expanded browser flow; a final local SQL run includes the
+two additional removed-note lifecycle assertions added during review. See
+[the batch verification](PHASE_6_VOICE_SOURCES.md) for development and pending checks.
 
 The pinned Ubuntu image includes Chrome/Chromium/Edge, and the upload action uses
 its documented artifact settings. See the [runner image inventory](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)

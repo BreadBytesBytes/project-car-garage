@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { SupabaseReferenceService } from '../../services/references';
+import SourceAssistance from '../../components/SourceAssistance';
 export default function ReferenceDetailScreen() {
   const { referenceId } = useLocalSearchParams<{ referenceId: string }>();
   const router = useRouter();
@@ -120,6 +121,13 @@ export default function ReferenceDetailScreen() {
             </Button>
           ) : null}
           {reference.notes ? <Text>{reference.notes}</Text> : null}
+          {reference.notes && reference.url && !reference.archivedAt ? (
+            <SourceAssistance
+              key={`${reference.id}:${reference.revision}`}
+              targetId={reference.id}
+              kind="reference"
+            />
+          ) : null}
           {reference.sourceInboxItemId ? (
             <Button
               tone="secondary"

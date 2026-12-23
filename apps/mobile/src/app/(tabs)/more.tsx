@@ -29,6 +29,9 @@ export default function MoreScreen() {
     >
       <View style={styles.content}>
         <Text style={styles.email}>Signed in as {session?.user.email}</Text>
+        <Button tone="secondary" onPress={() => router.push('/voice-notes')}>
+          <ButtonText>Voice notes</ButtonText>
+        </Button>
         <Button tone="secondary" onPress={() => router.push('/validation')}>
           <ButtonText>Test the app</ButtonText>
         </Button>
