@@ -6,6 +6,7 @@ import { Image, Linking, Text, View } from 'react-native';
 
 import { supabase } from '../lib/supabase';
 import { toggleVoicePlayback } from '../services/voicePlayback';
+import VoiceTranscript from './VoiceTranscript';
 
 export function SavedAttachmentPreview({
   attachment,
@@ -94,6 +95,9 @@ export function SavedAttachmentPreview({
           </ButtonText>
         </Button>
       )}
+      {attachment.type === 'audio' ? (
+        <VoiceTranscript key={attachment.id} attachmentId={attachment.id} />
+      ) : null}
     </View>
   );
 }

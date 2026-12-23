@@ -18,6 +18,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { supabase } from '../../lib/supabase';
 import { SupabaseKnowledgeService } from '../../services/knowledge';
 import { SupabaseVehicleService } from '../../services/vehicles';
+import SourceAssistance from '../../components/SourceAssistance';
 export default function KnowledgeDetailScreen() {
   const { claimId, vehicleId } = useLocalSearchParams<{
     claimId: string;
@@ -168,6 +169,15 @@ export default function KnowledgeDetailScreen() {
               </Button>
             </View>
           ))}
+          {!claim.safetyCritical &&
+          claim.status === 'published' &&
+          claim.sources.length ? (
+            <SourceAssistance
+              key={`${claim.id}:${claim.version}`}
+              targetId={claim.id}
+              kind="knowledge"
+            />
+          ) : null}
           <Disclosure
             title="Review and applicability details"
             expanded={details}

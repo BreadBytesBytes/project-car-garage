@@ -91,6 +91,17 @@ export async function screenHarness(sourceUrl, params, modules, props = {}) {
       if (name.endsWith('/EventCaptures')) return { default: 'EventCaptures' };
       if (name.endsWith('/CalendarActions'))
         return { default: 'CalendarActions' };
+      if (
+        [
+          'SourceAssistance',
+          'RelatedAssistance',
+          'VoiceTranscript',
+          'AIOperationAvailability',
+        ].some((value) => name.endsWith('/' + value))
+      )
+        return { default: name.split('/').at(-1) };
+      if (name.endsWith('/SavedAttachmentPreview'))
+        return { SavedAttachmentPreview: 'SavedAttachmentPreview' };
       if (name === '@project-car-garage/ui')
         return {
           Button: 'Button',

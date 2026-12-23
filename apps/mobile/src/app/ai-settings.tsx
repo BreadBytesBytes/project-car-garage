@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import { SupabaseAIService, type AISettings } from '../services/ai';
+import AIOperationAvailability from '../components/AIOperationAvailability';
 
 export default function AISettingsScreen() {
   const { session } = useAuth();
@@ -76,9 +77,9 @@ export default function AISettingsScreen() {
     >
       <Text style={{ fontSize: 26, fontWeight: '700' }}>Optional AI</Text>
       <Text>
-        Core garage workflows use no AI. On-demand sends capture text only when
-        you press Request AI suggestion. AI cannot create work, diagnose faults
-        or change maintenance.
+        Core garage workflows use no AI. On-demand shares selected text or audio
+        with configured providers only after you request it. AI cannot decide
+        readiness, diagnose faults or change maintenance.
       </Text>
       {loading ? (
         <ActivityIndicator accessibilityLabel="Loading AI settings" />
@@ -121,7 +122,7 @@ export default function AISettingsScreen() {
             <Text accessibilityLiveRegion="polite">{notice}</Text>
           ) : null}
           <Text>
-            Server policy:{' '}
+            Inbox AI policy:{' '}
             {value.configured
               ? `configured (${value.model})`
               : 'not configured; manual workflows remain available'}
@@ -148,6 +149,7 @@ export default function AISettingsScreen() {
           >
             <ButtonText>Refresh usage</ButtonText>
           </Button>
+          <AIOperationAvailability />
         </>
       ) : null}
     </FormScrollView>

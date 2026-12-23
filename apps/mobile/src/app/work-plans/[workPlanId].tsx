@@ -27,6 +27,7 @@ import {
 import { supabase } from '../../lib/supabase';
 import { useFeatureFlags } from '../../features/FeatureFlagProvider';
 import { SupabaseRecommendationService } from '../../services/recommendations';
+import RelatedAssistance from '../../components/RelatedAssistance';
 import { SupabaseTaskService } from '../../services/tasks';
 import { SupabaseWorkPlanService } from '../../services/workPlans';
 import CalendarActions from '../../components/CalendarActions';
@@ -469,6 +470,13 @@ export default function WorkPlanDetailScreen() {
         </Section>
       ) : null}
 
+      {!recommendationError && plan.status !== 'completed' ? (
+        <RelatedAssistance
+          key={plan.id + ':' + detail.tasks.map((t) => t.task.id).join(',')}
+          workPlanId={plan.id}
+          onChanged={() => void load()}
+        />
+      ) : null}
       <Section title="Session checklist">
         <Text style={styles.body}>
           Checklist steps are session details, not separate Tasks.

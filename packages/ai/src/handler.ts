@@ -15,6 +15,13 @@ export function gatewayHandler(dependencies: {
   authenticate(token: string): Promise<string | null>;
   store: GatewayStore;
   provider: AIProvider | null;
+  assist?: (input: {
+    ownerId: string;
+    requestId: string;
+    operation: string;
+    targetId: string;
+    kind: string;
+  }) => Promise<unknown>;
 }) {
   return async (request: Request): Promise<Response> => {
     const respond = (body: unknown, status = 200) =>
@@ -59,6 +66,38 @@ export function gatewayHandler(dependencies: {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
         return respond({ status: 'invalid_request' }, 400);
       const input = parsed as Record<string, unknown>;
+      const kinds: Record<string, readonly string[]> = {
+        transcription: ['attachment'],
+        source_summary: ['knowledge', 'reference'],
+        knowledge_draft: ['source'],
+        related_reasoning: ['work_plan'],
+      };
+      if (
+        typeof input.operation === 'string' &&
+        Object.hasOwn(kinds, input.operation) &&
+        dependencies.assist
+      ) {
+        if (
+          Object.keys(input).sort().join(',') !==
+            'operation,requestId,sourceKind,targetId' ||
+          typeof input.requestId !== 'string' ||
+          !uuid.test(input.requestId) ||
+          typeof input.targetId !== 'string' ||
+          !uuid.test(input.targetId) ||
+          typeof input.sourceKind !== 'string' ||
+          !kinds[input.operation].includes(input.sourceKind)
+        )
+          return respond({ status: 'invalid_request' }, 400);
+        return respond(
+          await dependencies.assist({
+            ownerId,
+            requestId: input.requestId,
+            operation: input.operation,
+            targetId: input.targetId,
+            kind: input.sourceKind,
+          }),
+        );
+      }
       if (
         Object.keys(input).sort().join(',') !== 'operation,requestId,text' ||
         input.operation !== 'inbox_classification' ||

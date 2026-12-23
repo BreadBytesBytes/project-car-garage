@@ -131,7 +131,7 @@ test('owner validation scopes storage by owner and rejects corrupt statuses rath
       '{"ai-off":{"status":"automatic","updatedAt":"2026-12-22"}}',
     ),
   );
-  assert.equal(module.ownerChecks.filter((c) => c.deviceOnly).length, 4);
+  assert.equal(module.ownerChecks.filter((c) => c.deviceOnly).length, 5);
 });
 test('validation records no automatic acceptance, saves directly, retains results on failure and supports correction', async () => {
   let fail = true;
